@@ -1,6 +1,7 @@
 package com.qc.template.service;
 
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatModel;
+import com.qc.template.agent.agents.ImageAnalyzerAgent;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.reflect.TypeToken;
 import com.qc.template.annotation.AgentExecution;
@@ -223,14 +224,18 @@ public class ArticleAgentService {
                 "配图需求"
         );
         
-        // 更新正文为包含占位符的版本
-        state.setContent(agent4Result.getContentWithPlaceholders());
-        
         // 验证并过滤配图需求，确保所有 imageSource 都在允许列表中
         List<ArticleState.ImageRequirement> validatedRequirements = validateAndFilterImageRequirements(
                 agent4Result.getImageRequirements(), 
                 state.getEnabledImageMethods()
         );
+
+        String contentWithPlaceholders = agent4Result.getContentWithPlaceholders();
+        if (contentWithPlaceholders == null || contentWithPlaceholders.isBlank()) {
+            contentWithPlaceholders = ImageAnalyzerAgent.insertImagePlaceholders(
+                    state.getContent(), validatedRequirements);
+        }
+        state.setContent(contentWithPlaceholders);
         
         state.setImageRequirements(validatedRequirements);
         log.info("智能体4：配图需求分析成功, count={}, validated={}, 已在正文中插入占位符", 

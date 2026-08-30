@@ -115,7 +115,7 @@ public interface PromptConstant {
     String AGENT4_IMAGE_REQUIREMENTS_PROMPT = """
             你是一位专业的新媒体编辑，擅长为文章规划配图。
 
-            根据以下文章内容分析配图需求，并在正文中插入图片占位符：
+            根据以下文章内容分析配图需求。正文占位符由系统根据章节位置插入，你只需要返回配图需求 JSON：
             主标题：{mainTitle}
             正文：
             {content}
@@ -138,20 +138,14 @@ public interface PromptConstant {
             通用要求：
             1. 识别需要配图的位置，包括封面和关键章节正文之后。
             2. 根据文章内容和结构灵活决定配图数量，避免过多或过少。
-            3. 在正文中插入占位符：
-               - 普通图片占位符：{{IMAGE_PLACEHOLDER_N}}，N 为配图序号，必须独占一行。
-               - Icon 占位符：{{ICON_PLACEHOLDER_N}}，可以放在文字行内，用于 ICONIFY 类型。
-               - position=1 的封面图不需要占位符，也不要放在正文中。
-               - 其他配图占位符必须独占一行，并放在对应章节完整正文之后，优先放在该章节最后一个完整段落之后。
-               - 普通配图不得紧跟章节标题，不能放在任何正文段落之前，也不能夹在章节标题与首段正文之间。
+            3. 为每个非封面正文配图返回 placeholderId，格式为 {{IMAGE_PLACEHOLDER_N}} 或 {{ICON_PLACEHOLDER_N}}；position=1 的封面图不需要占位符。
             4. imageSource 必须且只能是上述可用配图方式之一。
-            5. placeholderId 必须与正文中插入的占位符完全一致。
+            5. sectionTitle 必须填写配图所在章节的准确标题，便于系统定位插入位置。
             6. position=1 表示封面图。
             7. 下方 JSON 仅用于说明字段结构；imageSource、关键词和示例提示词必须按照当前文章和可用方式重新生成。
 
             请直接返回 JSON 对象，不要有其他内容：
             {
-              "contentWithPlaceholders": "",
               "imageRequirements": [
                 {
                   "position": 1,

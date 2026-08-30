@@ -21,6 +21,8 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -83,29 +85,140 @@ public class ImageAnalyzerAgent implements NodeAction {
         ChatResponse response = chatModel.call(new Prompt(new UserMessage(prompt)));
         String responseContent = response.getResult().getOutput().getText();
         
-        // 解析结果（新格式：包含 contentWithPlaceholders 和 imageRequirements）
+        // 解析结果只需要包含 imageRequirements，正文占位符由后端插入，减少模型输出量。
         ArticleState.Agent4Result agent4Result = GsonUtils.fromJson(
                 normalizeJsonResponse(responseContent),
                 ArticleState.Agent4Result.class
         );
         
+        List<ArticleState.ImageRequirement> imageRequirements = agent4Result.getImageRequirements() == null
+                ? new ArrayList<>()
+                : agent4Result.getImageRequirements();
+
         // 验证并过滤配图需求
         List<ArticleState.ImageRequirement> validatedRequirements = validateAndFilterImageRequirements(
-                agent4Result.getImageRequirements(),
+                imageRequirements,
                 enabledMethods
         );
+        String contentWithPlaceholders = agent4Result.getContentWithPlaceholders();
+        if (contentWithPlaceholders == null || contentWithPlaceholders.isBlank()) {
+            contentWithPlaceholders = insertImagePlaceholders(content, validatedRequirements);
+        }
         
         log.info("ImageAnalyzerAgent 执行完成: 配图需求数量={}, 验证后数量={}, 已在正文中插入占位符", 
-                agent4Result.getImageRequirements().size(), validatedRequirements.size());
+                imageRequirements.size(), validatedRequirements.size());
         StreamHandlerContext.send(state.value("taskId").map(Object::toString).orElse(null),
                 SseMessageTypeEnum.AGENT4_COMPLETE.getStreamingPrefix() + GsonUtils.toJson(validatedRequirements));
         
         // 返回结果：contentWithPlaceholders、content（更新为包含占位符）、imageRequirements
         return Map.of(
-                OUTPUT_CONTENT_WITH_PLACEHOLDERS, agent4Result.getContentWithPlaceholders(),
-                INPUT_CONTENT, agent4Result.getContentWithPlaceholders(), // 更新 content 为包含占位符的版本，传给下游节点
+                OUTPUT_CONTENT_WITH_PLACEHOLDERS, contentWithPlaceholders,
+                INPUT_CONTENT, contentWithPlaceholders,
                 OUTPUT_IMAGE_REQUIREMENTS, validatedRequirements
         );
+    }
+
+    /**
+     * 根据配图需求的章节标题插入占位符，避免让模型重复输出整篇正文。
+     */
+    public static String insertImagePlaceholders(String content,
+                                                   List<ArticleState.ImageRequirement> requirements) {
+        if (content == null || content.isBlank() || requirements == null || requirements.isEmpty()) {
+            return content;
+        }
+
+        String normalizedContent = content.replace("\r\n", "\n").replace('\r', '\n');
+        List<String> lines = new ArrayList<>(List.of(normalizedContent.split("\n", -1)));
+        Map<Integer, List<String>> insertions = new HashMap<>();
+        int fallbackNumber = 1;
+
+        List<ArticleState.ImageRequirement> sortedRequirements = requirements.stream()
+                .filter(requirement -> requirement != null && !isCover(requirement))
+                .sorted(Comparator.comparing(ImageAnalyzerAgent::positionOf))
+                .toList();
+
+        for (ArticleState.ImageRequirement requirement : sortedRequirements) {
+            String placeholder = requirement.getPlaceholderId();
+            if (placeholder == null || placeholder.isBlank()) {
+                placeholder = "{{IMAGE_PLACEHOLDER_" + fallbackNumber + "}}";
+                requirement.setPlaceholderId(placeholder);
+            } else {
+                placeholder = placeholder.trim();
+                requirement.setPlaceholderId(placeholder);
+            }
+            fallbackNumber++;
+
+            if (normalizedContent.contains(placeholder)) {
+                continue;
+            }
+
+            int insertionLine = findInsertionLine(lines, requirement.getSectionTitle());
+            insertions.computeIfAbsent(insertionLine, ignored -> new ArrayList<>()).add(placeholder);
+        }
+
+        if (insertions.isEmpty()) {
+            return content;
+        }
+
+        List<String> result = new ArrayList<>();
+        for (int lineIndex = 0; lineIndex <= lines.size(); lineIndex++) {
+            List<String> placeholders = insertions.get(lineIndex);
+            if (placeholders != null) {
+                result.addAll(placeholders);
+                result.add("");
+            }
+            if (lineIndex < lines.size()) {
+                result.add(lines.get(lineIndex));
+            }
+        }
+        return String.join("\n", result);
+    }
+
+    private static boolean isCover(ArticleState.ImageRequirement requirement) {
+        return Integer.valueOf(1).equals(requirement.getPosition())
+                || "cover".equalsIgnoreCase(requirement.getType());
+    }
+
+    private static int positionOf(ArticleState.ImageRequirement requirement) {
+        return requirement.getPosition() == null ? Integer.MAX_VALUE : requirement.getPosition();
+    }
+
+    private static int findInsertionLine(List<String> lines, String sectionTitle) {
+        if (sectionTitle == null || sectionTitle.isBlank()) {
+            return lines.size();
+        }
+
+        int sectionStart = -1;
+        for (int index = 0; index < lines.size(); index++) {
+            if (sectionTitleEquals(lines.get(index), sectionTitle)) {
+                sectionStart = index;
+                break;
+            }
+        }
+        if (sectionStart < 0) {
+            return lines.size();
+        }
+
+        for (int index = sectionStart + 1; index < lines.size(); index++) {
+            if (isHeading(lines.get(index))) {
+                return index;
+            }
+        }
+        return lines.size();
+    }
+
+    private static boolean sectionTitleEquals(String line, String sectionTitle) {
+        if (!isHeading(line)) {
+            return false;
+        }
+        String heading = line.replaceFirst("^\\s*#{1,6}\\s+", "")
+                .replaceFirst("\\s+#+\\s*$", "")
+                .trim();
+        return heading.equals(sectionTitle.trim());
+    }
+
+    private static boolean isHeading(String line) {
+        return line != null && line.matches("^\\s*#{1,6}\\s+.+$");
     }
 
     /**
