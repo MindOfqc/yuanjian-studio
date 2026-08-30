@@ -29,6 +29,8 @@ import javax.xml.transform.stream.StreamResult;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -50,6 +52,8 @@ public class SvgDiagramService implements ImageSearchService {
     private static final Pattern NUMBER_PATTERN = Pattern.compile("[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?");
     private static final double MIN_CONTENT_WIDTH_RATIO = 0.25;
     private static final double MIN_CONTENT_HEIGHT_RATIO = 0.2;
+    private static final double SVG_LAYOUT_TOLERANCE = 2;
+    private static final int MAX_UNWRAPPED_TEXT_LENGTH = 16;
 
     @Resource
     private SvgDiagramConfig svgDiagramConfig;
@@ -92,7 +96,14 @@ public class SvgDiagramService implements ImageSearchService {
             }
 
             // 2. 校验并收紧 SVG 视口，避免模型生成大面积无效留白。
-            svgCode = normalizeSvg(svgCode, svgDiagramConfig.getDefaultWidth(), svgDiagramConfig.getDefaultHeight());
+            try {
+                svgCode = normalizeSvg(svgCode, svgDiagramConfig.getDefaultWidth(), svgDiagramConfig.getDefaultHeight());
+            } catch (IllegalArgumentException firstFailure) {
+                // 布局问题交给模型修正一次，避免把明显重叠或越界的图直接保存下来。
+                log.warn("SVG 首次布局校验失败，尝试纠正生成: {}", firstFailure.getMessage());
+                svgCode = callLlmToGenerateSvg(requirement + "\n\n布局纠错要求：上一版 SVG 未通过布局校验。请重新设计，确保所有文字在安全区内，短标签使用 tspan 换行，文字不可相互重叠、不可压在线条或节点边界上，节点需为文字预留足够内边距。只返回完整 SVG XML。", true);
+                svgCode = normalizeSvg(svgCode, svgDiagramConfig.getDefaultWidth(), svgDiagramConfig.getDefaultHeight());
+            }
 
             // 3. Convert the SVG to bytes.
             byte[] svgBytes = svgCode.getBytes(StandardCharsets.UTF_8);
@@ -110,10 +121,14 @@ public class SvgDiagramService implements ImageSearchService {
      * 调用 LLM 生成 SVG 代码
      */
     private String callLlmToGenerateSvg(String requirement) {
+        return callLlmToGenerateSvg(requirement, false);
+    }
+
+    private String callLlmToGenerateSvg(String requirement, boolean correction) {
         String prompt = PromptConstant.SVG_DIAGRAM_GENERATION_PROMPT
                 .replace("{requirement}", requirement);
 
-        log.info("Generating SVG diagram with LLM");
+        log.info("Generating SVG diagram with LLM, correction={}", correction);
 
         ChatResponse response = chatModel.call(new Prompt(new UserMessage(prompt)));
         String svgCode = response.getResult().getOutput().getText().trim();
@@ -175,6 +190,7 @@ public class SvgDiagramService implements ImageSearchService {
             rejectUnsafeSvg(document);
 
             double[] viewBox = parseViewBox(root.getAttribute("viewBox"), width, height);
+            validateTextLayout(root, viewBox);
             ContentBounds bounds = collectContentBounds(root, viewBox);
             if (!bounds.isValid()) {
                 throw new IllegalArgumentException("SVG 没有可渲染内容");
@@ -323,6 +339,48 @@ public class SvgDiagramService implements ImageSearchService {
         }
     }
 
+    private static void validateTextLayout(Element root, double[] viewBox) {
+        List<TextBounds> textBounds = new ArrayList<>();
+        NodeList textNodes = root.getElementsByTagNameNS("*", "text");
+        if (textNodes.getLength() == 0) {
+            textNodes = root.getElementsByTagName("text");
+        }
+        for (int i = 0; i < textNodes.getLength(); i++) {
+            if (!(textNodes.item(i) instanceof Element text)) continue;
+            String content = text.getTextContent() == null ? "" : text.getTextContent().replaceAll("\\s+", "").trim();
+            if (content.isEmpty()) continue;
+            double x = number(text.getAttribute("x"), 0);
+            double y = number(text.getAttribute("y"), 0);
+            double fontSize = number(text.getAttribute("font-size"), 20);
+            int lineCount = Math.max(1, text.getElementsByTagNameNS("*", "tspan").getLength());
+            boolean wrapped = lineCount > 1 || text.getTextContent().contains("\n");
+            if (content.length() > MAX_UNWRAPPED_TEXT_LENGTH && !wrapped) {
+                throw new IllegalArgumentException("SVG 存在过长且未换行的文字标签");
+            }
+            int maxLineLength = (int) Math.ceil((double) content.length() / lineCount);
+            double textWidth = Math.max(fontSize, maxLineLength * fontSize * 0.6);
+            double left = x;
+            String anchor = text.getAttribute("text-anchor");
+            if ("middle".equalsIgnoreCase(anchor)) left -= textWidth / 2;
+            if ("end".equalsIgnoreCase(anchor)) left -= textWidth;
+            double top = y - fontSize;
+            double bottom = y + Math.max(fontSize * 0.3, lineCount * fontSize);
+            if (left < viewBox[0] - SVG_LAYOUT_TOLERANCE || top < viewBox[1] - SVG_LAYOUT_TOLERANCE
+                    || left + textWidth > viewBox[0] + viewBox[2] + SVG_LAYOUT_TOLERANCE
+                    || bottom > viewBox[1] + viewBox[3] + SVG_LAYOUT_TOLERANCE) {
+                throw new IllegalArgumentException("SVG 文字超出 viewBox 安全区域");
+            }
+            textBounds.add(new TextBounds(left, top, textWidth, bottom - top));
+        }
+        for (int i = 0; i < textBounds.size(); i++) {
+            for (int j = i + 1; j < textBounds.size(); j++) {
+                if (textBounds.get(i).overlapRatio(textBounds.get(j)) > 0.2) {
+                    throw new IllegalArgumentException("SVG 文字标签相互重叠");
+                }
+            }
+        }
+    }
+
     private static void addPointBounds(String value, ContentBounds bounds) {
         Matcher matcher = NUMBER_PATTERN.matcher(value == null ? "" : value);
         Double x = null;
@@ -377,6 +435,15 @@ public class SvgDiagramService implements ImageSearchService {
 
         double width() { return maxX - minX; }
         double height() { return maxY - minY; }
+    }
+
+    private record TextBounds(double x, double y, double width, double height) {
+        double overlapRatio(TextBounds other) {
+            double overlapWidth = Math.max(0, Math.min(x + width, other.x + other.width) - Math.max(x, other.x));
+            double overlapHeight = Math.max(0, Math.min(y + height, other.y + other.height) - Math.max(y, other.y));
+            double overlap = overlapWidth * overlapHeight;
+            return overlap / Math.min(width * height, other.width * other.height);
+        }
     }
 
     @Override

@@ -31,4 +31,30 @@ class SvgDiagramServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> SvgDiagramService.normalizeSvg(svg, 800, 600));
     }
+
+    @Test
+    void rejectsLongTextWithoutWrapping() {
+        String svg = "<svg viewBox=\"0 0 800 600\"><text x=\"100\" y=\"100\" font-size=\"20\">This is a very long node label without wrapping</text></svg>";
+
+        assertThrows(IllegalArgumentException.class, () -> SvgDiagramService.normalizeSvg(svg, 800, 600));
+    }
+
+    @Test
+    void rejectsTextOutsideViewBox() {
+        String svg = "<svg viewBox=\"0 0 800 600\"><text x=\"40\" y=\"-10\" font-size=\"20\">越界</text></svg>";
+
+        assertThrows(IllegalArgumentException.class, () -> SvgDiagramService.normalizeSvg(svg, 800, 600));
+    }
+
+    @Test
+    void rejectsOverlappingTextLabels() {
+        String svg = """
+                <svg viewBox="0 0 800 600">
+                  <text x="400" y="300" text-anchor="middle" font-size="24">中心节点</text>
+                  <text x="400" y="305" text-anchor="middle" font-size="24">重复标签</text>
+                </svg>
+                """;
+
+        assertThrows(IllegalArgumentException.class, () -> SvgDiagramService.normalizeSvg(svg, 800, 600));
+    }
 }
