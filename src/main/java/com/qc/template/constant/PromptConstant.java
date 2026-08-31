@@ -61,38 +61,23 @@ public interface PromptConstant {
             """;
 
     String SVG_DIAGRAM_GENERATION_PROMPT = """
-            ### 背景 ###
-            你是一位资深的信息可视化设计师，擅长将抽象概念转化为直观易懂的 SVG 示意图。
-            你的作品曾用于知名媒体和技术文档，风格简洁现代、逻辑清晰。
+            You are an experienced information-visualization designer.
+            Generate a clean, readable SVG concept diagram for the requirement below.
 
-            ### 需求 ###
+            Requirement:
             {requirement}
 
-            ### 任务步骤 ###
-            1. 分析需求，理解要表达的核心概念和逻辑关系。
-            2. 设计布局，确定图形的整体结构、层级和流程。
-            3. 选择元素，使用圆形、矩形、箭头、连线等基础图形。
-            4. 配色美化，应用现代配色方案，确保视觉协调。
-            5. 生成代码，输出完整规范的 SVG 代码。
-
-            ### 技术规范 ###
-            - 必须包含 <?xml version="1.0" encoding="UTF-8"?> 声明。
-            - 必须设置 viewBox="0 0 800 600"、width="800"、height="600"，并设置 preserveAspectRatio="xMidYMid meet"。
-            - 所有图形和文字必须位于安全区域 x=40..760、y=40..560 内，不能越界或被裁剪。
-            - 图表主体至少占安全区域宽度的 75% 和高度的 65%，禁止把内容集中在画布中央的小区域。
-            - 节点要根据文字长度自动调整宽度；中文标签允许使用 tspan 分行，但不能缩小文字来适应节点。
-            - 字体使用 font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, Arial, sans-serif"，正文文字字号不小于 20px，确保跨平台兼容。
-            - 使用语义化的 id 和 class 命名。
-
-            ### 设计风格 ###
-            - 配色以蓝色系为主（#4A90D9、#6BB3F0、#E8F4FC），辅以渐变效果。
-            - 保留 40px 左右边距即可，元素间距均匀，层次分明，避免大面积空白。
-            - 文字标签简洁，字号清晰（20-26px），颜色对比清晰。
-            - 连线使用带箭头的线条表示方向和关系，线条粗细为 2-3px。
-
-            直接返回完整的 SVG XML 代码，不要有任何解释或其他内容。
+            Rules:
+            - Return only complete SVG XML, with no Markdown fences or explanation.
+            - Use UTF-8 text and valid XML entities; never output mojibake or corrupted characters.
+            - Use viewBox="0 0 800 600", width="800", height="600", preserveAspectRatio="xMidYMid meet".
+            - Keep all visible content inside x=40..760 and y=40..560.
+            - Use a simple composition with one clear hierarchy. Avoid dense concentric rings, repeated icons, decorative text, and long paragraphs.
+            - Use at most 8 text elements, short labels, generous spacing, and no overlapping labels.
+            - Labels longer than 12 characters must use tspan lines. Never place text on top of lines, arrows, or node borders.
+            - Use at most 6 main shapes. Size nodes to fit their labels with comfortable padding.
+            - Use accessible contrast, readable font sizes, and semantic ids/classes.
             """;
-
     String AGENT3_CONTENT_PROMPT = """
             你是一位资深的内容创作者，擅长撰写优质文章。
 

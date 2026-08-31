@@ -75,7 +75,7 @@ public class SvgDiagramService implements ImageSearchService {
         String requirement = request.getEffectiveParam(true);
         boolean cover = request.getType() != null && "cover".equalsIgnoreCase(request.getType());
         if (cover) {
-            requirement += "\n\nCover layout constraints: create a simple, spacious editorial diagram. Use at most 6 text labels, at most 4 main shapes, and one clear visual hierarchy. Do not use concentric rings, dense icon collections, repeated decorative elements, or long paragraphs. Keep every label short (最多 12 个中文字符), use explicit UTF-8 Chinese text, and leave generous whitespace.";
+            requirement += "\n\nCover layout constraints: create a simple, spacious editorial diagram. Use at most 6 text labels, at most 4 main shapes, and one clear visual hierarchy. Do not use concentric rings, dense icon collections, repeated decorative elements, or long paragraphs. Keep every label short (12 characters maximum), use explicit UTF-8 text, and leave generous whitespace.";
         }
         return generateSvgDiagramData(requirement);
     }
