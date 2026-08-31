@@ -54,6 +54,8 @@ public class SvgDiagramService implements ImageSearchService {
     private static final double MIN_CONTENT_HEIGHT_RATIO = 0.2;
     private static final double SVG_LAYOUT_TOLERANCE = 2;
     private static final int MAX_UNWRAPPED_TEXT_LENGTH = 16;
+    private static final int MAX_TEXT_NODES = 14;
+    private static final Pattern MOJIBAKE_PATTERN = Pattern.compile("(?:[\\u00C0-\\u00FF][\\u0080-\\u00BF])+");
 
     @Resource
     private SvgDiagramConfig svgDiagramConfig;
@@ -71,6 +73,10 @@ public class SvgDiagramService implements ImageSearchService {
     @Override
     public ImageData getImageData(ImageRequest request) {
         String requirement = request.getEffectiveParam(true);
+        boolean cover = request.getType() != null && "cover".equalsIgnoreCase(request.getType());
+        if (cover) {
+            requirement += "\n\nCover layout constraints: create a simple, spacious editorial diagram. Use at most 6 text labels, at most 4 main shapes, and one clear visual hierarchy. Do not use concentric rings, dense icon collections, repeated decorative elements, or long paragraphs. Keep every label short (最多 12 个中文字符), use explicit UTF-8 Chinese text, and leave generous whitespace.";
+        }
         return generateSvgDiagramData(requirement);
     }
 
@@ -188,6 +194,7 @@ public class SvgDiagramService implements ImageSearchService {
                 throw new IllegalArgumentException("SVG 根节点无效");
             }
             rejectUnsafeSvg(document);
+            validateTextDensity(document.getDocumentElement());
 
             double[] viewBox = parseViewBox(root.getAttribute("viewBox"), width, height);
             validateTextLayout(root, viewBox);
@@ -349,6 +356,9 @@ public class SvgDiagramService implements ImageSearchService {
             if (!(textNodes.item(i) instanceof Element text)) continue;
             String content = text.getTextContent() == null ? "" : text.getTextContent().replaceAll("\\s+", "").trim();
             if (content.isEmpty()) continue;
+            if (MOJIBAKE_PATTERN.matcher(content).find()) {
+                throw new IllegalArgumentException("SVG 包含疑似乱码文字");
+            }
             double x = number(text.getAttribute("x"), 0);
             double y = number(text.getAttribute("y"), 0);
             double fontSize = number(text.getAttribute("font-size"), 20);
@@ -378,6 +388,16 @@ public class SvgDiagramService implements ImageSearchService {
                     throw new IllegalArgumentException("SVG 文字标签相互重叠");
                 }
             }
+        }
+    }
+
+    private static void validateTextDensity(Element root) {
+        NodeList textNodes = root.getElementsByTagNameNS("*", "text");
+        if (textNodes.getLength() == 0) {
+            textNodes = root.getElementsByTagName("text");
+        }
+        if (textNodes.getLength() > MAX_TEXT_NODES) {
+            throw new IllegalArgumentException("SVG 文字元素过多，布局过于拥挤");
         }
     }
 

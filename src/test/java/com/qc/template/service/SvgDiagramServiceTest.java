@@ -57,4 +57,14 @@ class SvgDiagramServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> SvgDiagramService.normalizeSvg(svg, 800, 600));
     }
+    @Test
+    void rejectsOverlyDenseText() {
+        StringBuilder svg = new StringBuilder("<svg viewBox=\"0 0 800 600\">");
+        for (int i = 0; i < 15; i++) {
+            svg.append("<text x=\"50\" y=\"").append(40 + i * 30).append("\">label</text>");
+        }
+        svg.append("</svg>");
+
+        assertThrows(IllegalArgumentException.class, () -> SvgDiagramService.normalizeSvg(svg.toString(), 800, 600));
+    }
 }
