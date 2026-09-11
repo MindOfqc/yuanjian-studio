@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @ConfigurationProperties(prefix = "nano-banana-apiclaude")
 @Data
-public class NanoBananaApiclaudeConfig {
+public class NanoBananaApiClaudeConfig {
     private String apiKey;
     private String baseUrl = "https://apiclaude.cc";
     private String model = "gemini-3-pro-image-preview";

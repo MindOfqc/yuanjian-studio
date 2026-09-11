@@ -1,7 +1,7 @@
 package com.qc.template.service;
 
 import com.google.gson.JsonObject;
-import com.qc.template.config.NanoBananaApiclaudeConfig;
+import com.qc.template.config.NanoBananaApiClaudeConfig;
 import com.qc.template.config.NanoBananaConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -21,12 +21,12 @@ class NanoBananaServiceTest {
 
     @Test
     void restPayloadUsesGeminiGenerateContentShape() {
-        NanoBananaApiclaudeConfig config = new NanoBananaApiclaudeConfig();
+        NanoBananaApiClaudeConfig config = new NanoBananaApiClaudeConfig();
         config.setApiKey("test-key");
         config.setModel("gemini-3-pro-image-preview");
         config.setAspectRatio("16:9");
         config.setImageSize("1K");
-        NanoBananaApiclaudeService service = new NanoBananaApiclaudeService(config);
+        NanoBananaApiClaudeService service = new NanoBananaApiClaudeService(config);
 
         JsonObject payload = service.buildRestPayload("A cinematic orange cat");
 
@@ -43,12 +43,12 @@ class NanoBananaServiceTest {
 
     @Test
     void editPayloadIncludesInlineSourceImage() {
-        NanoBananaApiclaudeConfig config = new NanoBananaApiclaudeConfig();
+        NanoBananaApiClaudeConfig config = new NanoBananaApiClaudeConfig();
         config.setApiKey("test-key");
         config.setModel("gemini-3.1-flash-image-preview");
         config.setAspectRatio("1:1");
         config.setImageSize("1K");
-        NanoBananaApiclaudeService service = new NanoBananaApiclaudeService(config);
+        NanoBananaApiClaudeService service = new NanoBananaApiClaudeService(config);
 
         JsonObject payload = service.buildRestEditPayload("保持主体不变", new byte[]{1, 2, 3}, "image/png");
         JsonObject imagePart = payload.getAsJsonArray("contents").get(0).getAsJsonObject()
@@ -60,12 +60,12 @@ class NanoBananaServiceTest {
 
     @Test
     void apiclaudeServiceUsesExtendedImageGenerationTimeouts() {
-        NanoBananaApiclaudeService service = new NanoBananaApiclaudeService(new NanoBananaApiclaudeConfig());
+        NanoBananaApiClaudeService service = new NanoBananaApiClaudeService(new NanoBananaApiClaudeConfig());
 
         okhttp3.OkHttpClient client = (okhttp3.OkHttpClient) ReflectionTestUtils.getField(service, "client");
 
         assertEquals(120_000, client.readTimeoutMillis());
         assertEquals(150_000, client.callTimeoutMillis());
-        assertTrue(NanoBananaApiclaudeService.truncateResponseBody("x".repeat(1001)).length() <= 1000);
+        assertTrue(NanoBananaApiClaudeService.truncateResponseBody("x".repeat(1001)).length() <= 1000);
     }
 }

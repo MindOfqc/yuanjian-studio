@@ -1,4 +1,6 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
+
+import com.qc.template.service.DocumentReferenceService;
 
 import org.junit.jupiter.api.Test;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -19,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DocumentReferenceServiceTest {
 
-    private final DocumentReferenceService service = new DocumentReferenceService(null);
+    private final DocumentReferenceServiceImpl service = new DocumentReferenceServiceImpl(null);
 
     @Test
     void extractsPlainTextAndNormalizesWhitespace() throws Exception {

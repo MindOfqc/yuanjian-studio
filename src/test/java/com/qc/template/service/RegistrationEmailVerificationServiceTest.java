@@ -3,6 +3,7 @@ package com.qc.template.service;
 import com.qc.template.exception.BusinessException;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
+import com.qc.template.service.impl.RegistrationEmailVerificationServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -23,7 +24,7 @@ class RegistrationEmailVerificationServiceTest {
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
     private final RegistrationEmailVerificationService verificationService =
-            new RegistrationEmailVerificationService(mailSender, "YuanJian Studio", "sender@qq.com");
+            new RegistrationEmailVerificationServiceImpl(mailSender, "YuanJian Studio", "sender@qq.com");
 
     @Test
     void sendsCodeToQqEmailAndConsumesItAfterSuccessfulVerification() throws Exception {

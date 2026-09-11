@@ -3,7 +3,7 @@ package com.qc.template.service;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.qc.template.config.NanoBananaApiclaudeConfig;
+import com.qc.template.config.NanoBananaApiClaudeConfig;
 import com.qc.template.model.dto.image.ImageData;
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
@@ -23,18 +23,18 @@ import java.util.concurrent.TimeUnit;
 import static com.qc.template.constant.ArticleConstant.PICSUM_URL_TEMPLATE;
 
 @Service
-public class NanoBananaApiclaudeService implements ImageSearchService {
+public class NanoBananaApiClaudeService implements ImageSearchService {
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
-    private static final Logger log = LoggerFactory.getLogger(NanoBananaApiclaudeService.class);
+    private static final Logger log = LoggerFactory.getLogger(NanoBananaApiClaudeService.class);
     private static final int MAX_ERROR_RESPONSE_LENGTH = 1000;
-    private final NanoBananaApiclaudeConfig config;
+    private final NanoBananaApiClaudeConfig config;
     private final OkHttpClient client = new OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(120, TimeUnit.SECONDS)
             .callTimeout(150, TimeUnit.SECONDS)
             .build();
 
-    public NanoBananaApiclaudeService(NanoBananaApiclaudeConfig config) {
+    public NanoBananaApiClaudeService(NanoBananaApiClaudeConfig config) {
         this.config = config;
     }
 

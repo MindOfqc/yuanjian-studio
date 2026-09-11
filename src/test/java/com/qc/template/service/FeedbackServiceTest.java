@@ -6,6 +6,7 @@ import jakarta.mail.Session;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
+import com.qc.template.service.impl.FeedbackServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -24,7 +25,7 @@ import static org.mockito.Mockito.when;
 class FeedbackServiceTest {
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
-    private final FeedbackService feedbackService = new FeedbackService(
+    private final FeedbackService feedbackService = new FeedbackServiceImpl(
             mailSender, "235173498@qq.com", "YuanJian Studio", "sender@qq.com");
 
     @Test
