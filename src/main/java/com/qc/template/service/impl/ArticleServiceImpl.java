@@ -23,7 +23,7 @@ import com.qc.template.service.ImageServiceStrategy;
 import com.qc.template.service.QuotaService;
 import com.qc.template.utils.GsonUtils;
 import com.google.gson.reflect.TypeToken;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,16 +45,14 @@ import static com.qc.template.constant.UserConstant.VIP_ROLE;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> implements ArticleService {
 
-    @Resource
-    private QuotaService quotaService;
+    private final QuotaService quotaService;
 
-    @Resource
-    private ArticleAgentService articleAgentService;
+    private final ArticleAgentService articleAgentService;
 
-    @Resource
-    private ImageServiceStrategy imageServiceStrategy;
+    private final ImageServiceStrategy imageServiceStrategy;
 
     @Override
     public String createArticleTask(String topic, String style, List<String> enabledImageMethods,

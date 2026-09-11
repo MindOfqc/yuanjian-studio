@@ -19,7 +19,7 @@ import com.qc.template.model.entity.User;
 import com.qc.template.model.enums.PaymentStatusEnum;
 import com.qc.template.model.enums.ProductTypeEnum;
 import com.qc.template.service.PaymentService;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -37,23 +37,20 @@ import java.util.List;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
 
     private static final String CURRENCY_USD = "usd";
     private static final long CENTS_MULTIPLIER = 100L;
     private static final String STATISTICS_CACHE_KEY = "statistics:overview";
 
-    @Resource
-    private StripeConfig stripeConfig;
+    private final StripeConfig stripeConfig;
 
-    @Resource
-    private UserMapper userMapper;
+    private final UserMapper userMapper;
 
-    @Resource
-    private PaymentRecordMapper paymentRecordMapper;
+    private final PaymentRecordMapper paymentRecordMapper;
 
-    @Resource
-    private RedisTemplate<String, Object> redisTemplate;
+    private final RedisTemplate<String, Object> redisTemplate;
 
     @Override
     public String createVipPaymentSession(Long userId) throws StripeException {

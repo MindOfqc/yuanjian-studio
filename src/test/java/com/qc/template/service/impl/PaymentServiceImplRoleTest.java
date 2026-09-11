@@ -20,9 +20,8 @@ class PaymentServiceImplRoleTest {
 
     @BeforeEach
     void setUp() {
-        paymentService = new PaymentServiceImpl();
         userMapper = Mockito.mock(UserMapper.class);
-        ReflectionTestUtils.setField(paymentService, "userMapper", userMapper);
+        paymentService = new PaymentServiceImpl(null, userMapper, null, null);
     }
 
     @Test

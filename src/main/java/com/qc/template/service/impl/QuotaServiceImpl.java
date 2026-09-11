@@ -6,7 +6,7 @@ import com.qc.template.mapper.UserMapper;
 import com.qc.template.model.entity.User;
 import com.qc.template.service.QuotaService;
 import com.qc.template.service.UserService;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,13 +26,12 @@ import static com.qc.template.constant.UserConstant.VIP_ROLE;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class QuotaServiceImpl implements QuotaService {
 
-    @Resource
-    private UserService userService;
+    private final UserService userService;
 
-    @Resource
-    private UserMapper userMapper;
+    private final UserMapper userMapper;
 
     @Override
     public boolean hasQuota(User user) {

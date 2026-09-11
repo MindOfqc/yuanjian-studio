@@ -7,10 +7,10 @@ import com.qc.template.config.MermaidConfig;
 import com.qc.template.model.dto.image.ImageData;
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
 import java.io.File;
 
 import static com.qc.template.constant.ArticleConstant.PICSUM_URL_TEMPLATE;
@@ -23,10 +23,10 @@ import static com.qc.template.constant.ArticleConstant.PICSUM_URL_TEMPLATE;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class MermaidService implements ImageSearchService {
 
-    @Resource
-    private MermaidConfig mermaidConfig;
+    private final MermaidConfig mermaidConfig;
 
     @Override
     public String searchImage(String keywords) {

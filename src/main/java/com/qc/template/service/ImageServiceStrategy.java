@@ -3,11 +3,11 @@ package com.qc.template.service;
 import com.qc.template.model.dto.image.ImageData;
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
-import jakarta.annotation.Resource;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -26,13 +26,12 @@ import java.util.Map;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class ImageServiceStrategy {
 
-    @Resource
-    private List<ImageSearchService> imageSearchServices;
+    private final List<ImageSearchService> imageSearchServices;
 
-    @Resource
-    private CosService cosService;
+    private final CosService cosService;
 
     /**
      * 图片服务映射：ImageMethodEnum -> ImageSearchService

@@ -11,6 +11,7 @@ import com.qcloud.cos.region.Region;
 import com.qc.template.config.CosConfig;
 import com.qc.template.model.dto.image.ImageData;
 import com.qc.template.service.CosService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -18,7 +19,6 @@ import okhttp3.Response;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
-import jakarta.annotation.Resource;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -32,10 +32,10 @@ import java.util.UUID;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class CosServiceImpl implements CosService {
 
-    @Resource
-    private CosConfig cosConfig;
+    private final CosConfig cosConfig;
 
     private COSClient cosClient;
 

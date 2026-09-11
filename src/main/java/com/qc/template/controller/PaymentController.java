@@ -12,8 +12,8 @@ import com.qc.template.service.PaymentService;
 import com.qc.template.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,13 +27,12 @@ import java.util.List;
 @RequestMapping("/payment")
 @Slf4j
 @Tag(name = "PaymentController", description = "支付相关接口")
+@RequiredArgsConstructor
 public class PaymentController {
 
-    @Resource
-    private PaymentService paymentService;
+    private final PaymentService paymentService;
 
-    @Resource
-    private UserService userService;
+    private final UserService userService;
 
     /**
      * 创建 VIP 支付会话

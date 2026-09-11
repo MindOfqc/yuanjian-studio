@@ -3,6 +3,7 @@ package com.qc.template.service;
 import cn.hutool.core.util.StrUtil;
 import com.qc.template.config.EmojiPackConfig;
 import com.qc.template.model.enums.ImageMethodEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -10,7 +11,6 @@ import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
@@ -23,10 +23,10 @@ import static com.qc.template.constant.ArticleConstant.PICSUM_URL_TEMPLATE;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class EmojiPackService implements ImageSearchService {
 
-    @Resource
-    private EmojiPackConfig emojiPackConfig;
+    private final EmojiPackConfig emojiPackConfig;
 
     @Override
     public String searchImage(String keywords) {

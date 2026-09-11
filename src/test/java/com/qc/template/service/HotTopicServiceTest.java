@@ -5,7 +5,6 @@ import com.qc.template.model.vo.HotTopicsVO;
 import com.qc.template.service.impl.HotTopicServiceImpl;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -15,7 +14,7 @@ class HotTopicServiceTest {
 
     @Test
     void parsesGNewsArticles() {
-        HotTopicServiceImpl service = new HotTopicServiceImpl();
+        HotTopicServiceImpl service = new HotTopicServiceImpl(new GNewsConfig());
         HotTopicsVO result = service.parseResponse("""
                 {"articles":[{"title":"AI 正在改变内容创作","publishedAt":"2026-08-07T10:00:00Z","url":"https://example.com/a","source":{"name":"Example News"}}]}
                 """);
@@ -28,9 +27,7 @@ class HotTopicServiceTest {
 
     @Test
     void usesFallbackWhenApiKeyIsMissing() throws Exception {
-        HotTopicServiceImpl service = new HotTopicServiceImpl();
-        GNewsConfig config = new GNewsConfig();
-        setConfig(service, config);
+        HotTopicServiceImpl service = new HotTopicServiceImpl(new GNewsConfig());
 
         HotTopicsVO result = service.getHotTopics();
 
@@ -40,9 +37,7 @@ class HotTopicServiceTest {
 
     @Test
     void refreshReturnsAnotherBatchWhenSourceDoesNotChange() throws Exception {
-        HotTopicServiceImpl service = new HotTopicServiceImpl();
-        GNewsConfig config = new GNewsConfig();
-        setConfig(service, config);
+        HotTopicServiceImpl service = new HotTopicServiceImpl(new GNewsConfig());
 
         HotTopicsVO first = service.getHotTopics();
         HotTopicsVO refreshed = service.getHotTopics(true);
@@ -53,9 +48,4 @@ class HotTopicServiceTest {
         );
     }
 
-    private void setConfig(HotTopicServiceImpl service, GNewsConfig config) throws Exception {
-        Field field = HotTopicServiceImpl.class.getDeclaredField("gNewsConfig");
-        field.setAccessible(true);
-        field.set(service, config);
-    }
 }

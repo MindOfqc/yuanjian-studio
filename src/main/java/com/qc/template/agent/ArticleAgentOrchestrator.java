@@ -9,10 +9,10 @@ import com.qc.template.agent.context.StreamHandlerContext;
 import com.qc.template.agent.parallel.ParallelImageGenerator;
 import com.qc.template.model.dto.article.ArticleState;
 import com.qc.template.model.enums.SseMessageTypeEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,28 +31,22 @@ import static com.alibaba.cloud.ai.graph.action.AsyncNodeAction.node_async;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class ArticleAgentOrchestrator {
 
-    @Resource
-    private AgentConfig agentConfig;
+    private final AgentConfig agentConfig;
 
-    @Resource
-    private TitleGeneratorAgent titleGeneratorAgent;
+    private final TitleGeneratorAgent titleGeneratorAgent;
 
-    @Resource
-    private OutlineGeneratorAgent outlineGeneratorAgent;
+    private final OutlineGeneratorAgent outlineGeneratorAgent;
 
-    @Resource
-    private ContentGeneratorAgent contentGeneratorAgent;
+    private final ContentGeneratorAgent contentGeneratorAgent;
 
-    @Resource
-    private ImageAnalyzerAgent imageAnalyzerAgent;
+    private final ImageAnalyzerAgent imageAnalyzerAgent;
 
-    @Resource
-    private ParallelImageGenerator parallelImageGenerator;
+    private final ParallelImageGenerator parallelImageGenerator;
 
-    @Resource
-    private ContentMergerAgent contentMergerAgent;
+    private final ContentMergerAgent contentMergerAgent;
 
     // region 状态键常量
 

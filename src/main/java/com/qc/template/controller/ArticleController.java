@@ -40,13 +40,13 @@ import com.qc.template.service.UserService;
 import com.qc.template.service.HotTopicService;
 import com.qc.template.utils.GsonUtils;
 import io.swagger.v3.oas.annotations.Operation;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -55,28 +55,22 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestController
 @RequestMapping("/article")
 @Slf4j
+@RequiredArgsConstructor
 public class ArticleController {
 
-    @Resource
-    private ArticleService articleService;
+    private final ArticleService articleService;
 
-    @Resource
-    private ArticleAsyncService articleAsyncService;
+    private final ArticleAsyncService articleAsyncService;
 
-    @Resource
-    private SseEmitterManager sseEmitterManager;
+    private final SseEmitterManager sseEmitterManager;
 
-    @Resource
-    private UserService userService;
+    private final UserService userService;
 
-    @Resource
-    private AgentLogService agentLogService;
+    private final AgentLogService agentLogService;
 
-    @Resource
-    private HotTopicService hotTopicService;
+    private final HotTopicService hotTopicService;
 
-    @Resource
-    private DocumentReferenceService documentReferenceService;
+    private final DocumentReferenceService documentReferenceService;
 
     /** 上传并总结本次创作使用的参考文档，不保存原文件。 */
     @PostMapping(value = "/reference/parse", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

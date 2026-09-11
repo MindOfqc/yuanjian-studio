@@ -14,7 +14,7 @@ import com.qc.template.model.enums.ArticleStyleEnum;
 import com.qc.template.model.enums.ImageMethodEnum;
 import com.qc.template.model.enums.SseMessageTypeEnum;
 import com.qc.template.utils.GsonUtils;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -34,13 +34,12 @@ import java.util.function.Consumer;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class ArticleAgentServiceImpl implements ArticleAgentService {
 
-    @Resource
-    private DashScopeChatModel chatModel;
+    private final DashScopeChatModel chatModel;
 
-    @Resource
-    private ImageServiceStrategy imageServiceStrategy;
+    private final ImageServiceStrategy imageServiceStrategy;
 
     public String editArticleContent(String content, String instruction) {
         String prompt = """

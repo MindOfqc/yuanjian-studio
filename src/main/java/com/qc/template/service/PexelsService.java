@@ -5,13 +5,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.qc.template.config.PexelsConfig;
 import com.qc.template.model.enums.ImageMethodEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
 import java.io.IOException;
 
 import static com.qc.template.constant.ArticleConstant.*;
@@ -22,10 +22,10 @@ import static com.qc.template.constant.ArticleConstant.*;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class PexelsService implements ImageSearchService {
 
-    @Resource
-    private PexelsConfig pexelsConfig;
+    private final PexelsConfig pexelsConfig;
 
     private final OkHttpClient httpClient = new OkHttpClient();
 

@@ -1,5 +1,6 @@
 package com.qc.template.controller;
 
+import lombok.RequiredArgsConstructor;
 import cn.hutool.core.bean.BeanUtil;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.paginate.Page;
@@ -15,7 +16,6 @@ import com.qc.template.exception.ThrowUtils;
 import com.qc.template.model.dto.user.*;
 import com.qc.template.model.vo.LoginUserVO;
 import com.qc.template.model.vo.UserVO;
-import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,16 +39,14 @@ import java.io.IOException;
  */
 @RestController
 @RequestMapping("/user")
+@RequiredArgsConstructor
 public class UserController {
 
-    @Resource
-    private UserService userService;
+    private final UserService userService;
 
-    @Resource
-    private RegistrationEmailVerificationService registrationEmailVerificationService;
+    private final RegistrationEmailVerificationService registrationEmailVerificationService;
 
-    @Resource
-    private CosService cosService;
+    private final CosService cosService;
 
     /**
      * 用户注册

@@ -8,7 +8,7 @@ import com.qc.template.model.vo.StatisticsVO;
 import com.qc.template.service.StatisticsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,10 +23,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/statistics")
 @Slf4j
 @Tag(name = "StatisticsController", description = "统计分析接口")
+@RequiredArgsConstructor
 public class StatisticsController {
 
-    @Resource
-    private StatisticsService statisticsService;
+    private final StatisticsService statisticsService;
 
     /**
      * 获取系统统计数据（仅管理员）

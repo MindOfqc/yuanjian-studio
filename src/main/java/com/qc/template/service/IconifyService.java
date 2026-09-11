@@ -5,13 +5,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.qc.template.config.IconifyConfig;
 import com.qc.template.model.enums.ImageMethodEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -26,10 +26,10 @@ import static com.qc.template.constant.ArticleConstant.PICSUM_URL_TEMPLATE;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class IconifyService implements ImageSearchService {
 
-    @Resource
-    private IconifyConfig iconifyConfig;
+    private final IconifyConfig iconifyConfig;
 
     private final OkHttpClient httpClient = new OkHttpClient();
 

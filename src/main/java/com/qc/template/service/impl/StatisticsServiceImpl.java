@@ -10,7 +10,7 @@ import com.qc.template.model.enums.ArticleStatusEnum;
 import com.qc.template.model.vo.StatisticsVO;
 import com.qc.template.service.AgentLogService;
 import com.qc.template.service.StatisticsService;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -29,22 +29,19 @@ import java.util.concurrent.TimeUnit;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class StatisticsServiceImpl implements StatisticsService {
 
     private static final String STATISTICS_CACHE_KEY = "statistics:overview";
     private static final long CACHE_EXPIRE_HOURS = 1L;
 
-    @Resource
-    private ArticleMapper articleMapper;
+    private final ArticleMapper articleMapper;
 
-    @Resource
-    private UserMapper userMapper;
+    private final UserMapper userMapper;
 
-    @Resource
-    private AgentLogService agentLogService;
+    private final AgentLogService agentLogService;
 
-    @Resource
-    private RedisTemplate<String, Object> redisTemplate;
+    private final RedisTemplate<String, Object> redisTemplate;
 
     @Override
     public StatisticsVO getStatistics(boolean forceRefresh) {

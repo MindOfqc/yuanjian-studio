@@ -13,8 +13,7 @@ class NanoBananaServiceTest {
 
     @Test
     void officialServiceIsUnavailableWithoutApiKey() {
-        NanoBananaService service = new NanoBananaService();
-        ReflectionTestUtils.setField(service, "nanoBananaConfig", new NanoBananaConfig());
+        NanoBananaService service = new NanoBananaService(new NanoBananaConfig());
 
         assertEquals(false, service.isAvailable());
     }

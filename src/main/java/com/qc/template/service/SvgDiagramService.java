@@ -7,13 +7,13 @@ import com.qc.template.constant.PromptConstant;
 import com.qc.template.model.dto.image.ImageData;
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -47,6 +47,7 @@ import static com.qc.template.constant.ArticleConstant.PICSUM_URL_TEMPLATE;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class SvgDiagramService implements ImageSearchService {
 
     private static final Pattern NUMBER_PATTERN = Pattern.compile("[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?");
@@ -57,11 +58,9 @@ public class SvgDiagramService implements ImageSearchService {
     private static final int MAX_TEXT_NODES = 14;
     private static final Pattern MOJIBAKE_PATTERN = Pattern.compile("(?:[\\u00C0-\\u00FF][\\u0080-\\u00BF])+");
 
-    @Resource
-    private SvgDiagramConfig svgDiagramConfig;
+    private final SvgDiagramConfig svgDiagramConfig;
 
-    @Resource
-    private DashScopeChatModel chatModel;
+    private final DashScopeChatModel chatModel;
 
     @Override
     public String searchImage(String keywords) {

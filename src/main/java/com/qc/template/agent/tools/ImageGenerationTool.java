@@ -6,12 +6,12 @@ import com.qc.template.service.CosService;
 import com.qc.template.service.ImageServiceStrategy;
 import com.qc.template.utils.GsonUtils;
 import lombok.Data;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
-import jakarta.annotation.Resource;
 import java.io.Serializable;
 
 /**
@@ -22,13 +22,12 @@ import java.io.Serializable;
  */
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class ImageGenerationTool {
 
-    @Resource
-    private ImageServiceStrategy imageServiceStrategy;
+    private final ImageServiceStrategy imageServiceStrategy;
 
-    @Resource
-    private CosService cosService;
+    private final CosService cosService;
 
     /**
      * 根据需求生成或搜索图片

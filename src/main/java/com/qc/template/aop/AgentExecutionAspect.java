@@ -6,7 +6,7 @@ import com.qc.template.model.dto.article.ArticleState;
 import com.qc.template.model.entity.AgentLog;
 import com.qc.template.service.AgentLogService;
 import com.qc.template.utils.GsonUtils;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -27,10 +27,10 @@ import java.util.Map;
 @Aspect
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class AgentExecutionAspect {
 
-    @Resource
-    private AgentLogService agentLogService;
+    private final AgentLogService agentLogService;
 
     @Around("@annotation(agentExecution)")
     public Object aroundAgentExecution(ProceedingJoinPoint pjp, AgentExecution agentExecution) throws Throwable {

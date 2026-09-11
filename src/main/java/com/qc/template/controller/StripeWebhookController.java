@@ -7,7 +7,7 @@ import com.qc.template.service.PaymentService;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.swagger.v3.oas.annotations.Hidden;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,10 +21,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/webhook")
 @Slf4j
 @Hidden
+@RequiredArgsConstructor
 public class StripeWebhookController {
 
-    @Resource
-    private PaymentService paymentService;
+    private final PaymentService paymentService;
 
     /**
      * 处理 Stripe Webhook 鍥炶皟

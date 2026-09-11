@@ -3,7 +3,6 @@ package com.qc.template.service;
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -52,8 +51,7 @@ class ImageServiceStrategyTest {
     }
 
     private ImageServiceStrategy strategyWith(ImageSearchService... services) {
-        ImageServiceStrategy strategy = new ImageServiceStrategy();
-        ReflectionTestUtils.setField(strategy, "imageSearchServices", List.of(services));
+        ImageServiceStrategy strategy = new ImageServiceStrategy(List.of(services), null);
         strategy.init();
         return strategy;
     }

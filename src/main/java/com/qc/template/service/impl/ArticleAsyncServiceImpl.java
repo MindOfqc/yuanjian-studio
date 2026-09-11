@@ -15,11 +15,11 @@ import com.qc.template.model.enums.ArticlePhaseEnum;
 import com.qc.template.model.enums.ArticleStatusEnum;
 import com.qc.template.model.enums.SseMessageTypeEnum;
 import com.qc.template.utils.GsonUtils;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,25 +38,20 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class ArticleAsyncServiceImpl implements ArticleAsyncService {
 
-    @Resource
-    private ArticleAgentService articleAgentService;
+    private final ArticleAgentService articleAgentService;
 
-    @Resource
-    private ArticleAgentOrchestrator articleAgentOrchestrator;
+    private final ArticleAgentOrchestrator articleAgentOrchestrator;
 
-    @Resource
-    private AgentConfig agentConfig;
+    private final AgentConfig agentConfig;
 
-    @Resource
-    private SseEmitterManager sseEmitterManager;
+    private final SseEmitterManager sseEmitterManager;
 
-    @Resource
-    private ArticleService articleService;
+    private final ArticleService articleService;
 
-    @Resource
-    private AgentLogService agentLogService;
+    private final AgentLogService agentLogService;
 
     private final Set<String> runningPhase1Tasks = ConcurrentHashMap.newKeySet();
 

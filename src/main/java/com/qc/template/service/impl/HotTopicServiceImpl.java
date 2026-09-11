@@ -8,7 +8,7 @@ import com.qc.template.config.GNewsConfig;
 import com.qc.template.model.vo.HotTopicItemVO;
 import com.qc.template.model.vo.HotTopicsVO;
 import com.qc.template.service.HotTopicService;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
@@ -28,6 +28,7 @@ import java.util.Set;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class HotTopicServiceImpl implements HotTopicService {
 
     private static final int REFRESH_BATCH_SHIFT = 3;
@@ -49,8 +50,7 @@ public class HotTopicServiceImpl implements HotTopicService {
             .callTimeout(Duration.ofSeconds(10))
             .build();
 
-    @Resource
-    private GNewsConfig gNewsConfig;
+    private final GNewsConfig gNewsConfig;
 
     private volatile HotTopicsVO cachedTopics;
     private volatile long cachedAt;

@@ -1,12 +1,12 @@
 package com.qc.template.controller;
 
+import lombok.RequiredArgsConstructor;
 import com.qc.template.common.BaseResponse;
 import com.qc.template.common.ResultUtils;
 import com.qc.template.model.entity.User;
 import com.qc.template.service.FeedbackService;
 import com.qc.template.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
-import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,13 +19,12 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/feedback")
+@RequiredArgsConstructor
 public class FeedbackController {
 
-    @Resource
-    private UserService userService;
+    private final UserService userService;
 
-    @Resource
-    private FeedbackService feedbackService;
+    private final FeedbackService feedbackService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "提交平台反馈建议")

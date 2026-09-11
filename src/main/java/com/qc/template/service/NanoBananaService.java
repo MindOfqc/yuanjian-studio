@@ -9,10 +9,10 @@ import com.qc.template.config.NanoBananaConfig;
 import com.qc.template.model.dto.image.ImageData;
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
 
 import static com.qc.template.constant.ArticleConstant.PICSUM_URL_TEMPLATE;
 
@@ -22,10 +22,10 @@ import static com.qc.template.constant.ArticleConstant.PICSUM_URL_TEMPLATE;
  */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class NanoBananaService implements ImageSearchService {
 
-    @Resource
-    private NanoBananaConfig nanoBananaConfig;
+    private final NanoBananaConfig nanoBananaConfig;
 
     @Override
     public String searchImage(String keywords) {
