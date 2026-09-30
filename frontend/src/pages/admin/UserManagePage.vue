@@ -40,6 +40,7 @@
         <a-table
           :columns="columns"
           :data-source="data"
+          :loading="loading"
           :pagination="pagination"
           :row-selection="rowSelection"
           row-key="id"
@@ -93,7 +94,7 @@ import { useLoginUserStore } from '@/stores/loginUser'
 
 const columns = [
   {
-    title: 'id',
+    title: 'ID',
     dataIndex: 'id',
     width: 120,
     ellipsis: true,
@@ -169,6 +170,7 @@ type TableRowKey = string | number
 
 const selectedRowKeys = ref<TableRowKey[]>([])
 const deleting = ref(false)
+const loading = ref(false)
 const loginUserStore = useLoginUserStore()
 const route = useRoute()
 const router = useRouter()
@@ -212,15 +214,22 @@ const restoreUserQuery = () => {
 
 // 获取数据
 const fetchData = async () => {
-  const res = await listUserVoByPage({
-    ...searchParams,
-  })
-  if (res.data.data) {
-    data.value = res.data.data.records ?? []
-    total.value = res.data.data.totalRow ?? 0
-    selectedRowKeys.value = []
-  } else {
-    message.error('获取数据失败，' + res.data.message)
+  loading.value = true
+  try {
+    const res = await listUserVoByPage({
+      ...searchParams,
+    })
+    if (res.data.data) {
+      data.value = res.data.data.records ?? []
+      total.value = Number(res.data.data.totalRow ?? 0)
+      selectedRowKeys.value = []
+    } else {
+      message.error('获取数据失败，' + res.data.message)
+    }
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : '获取数据失败')
+  } finally {
+    loading.value = false
   }
 }
 
@@ -252,17 +261,27 @@ const doSearch = () => {
 }
 
 // 删除数据
-const doDelete = async (id: string) => {
-  if (!id) {
+const doDelete = async (id: string | number) => {
+  const numericId = Number(id)
+  if (!Number.isInteger(numericId) || numericId <= 0) {
+    message.error('无效的用户 ID')
     return
   }
-  const res = await deleteUser({ id: Number(id) })
-  if (res.data.code === 0) {
-    message.success('删除成功')
-    // 刷新数据
-    fetchData()
-  } else {
-    message.error('删除失败')
+  const currentUserId = loginUserStore.loginUser.id
+  if (currentUserId && String(numericId) === String(currentUserId)) {
+    message.error('不能删除当前登录的管理员账号')
+    return
+  }
+  try {
+    const res = await deleteUser({ id: numericId })
+    if (res.data.code === 0) {
+      message.success('删除成功')
+      await fetchData()
+    } else {
+      message.error(res.data.message || '删除失败')
+    }
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : '删除失败')
   }
 }
 

@@ -24,5 +24,20 @@ public class ArticleQueryRequest extends PageRequest implements Serializable {
      */
     private String status;
 
+    /**
+     * 关键字（匹配标题/副标题/选题）
+     */
+    private String keyword;
+
+    /**
+     * 创建时间下限（含）
+     */
+    private String startTime;
+
+    /**
+     * 创建时间上限（含）
+     */
+    private String endTime;
+
     private static final long serialVersionUID = 1L;
 }

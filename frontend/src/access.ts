@@ -40,8 +40,8 @@ router.beforeEach(async (to, _from, next) => {
     }
 
     if (isAdminRoute && loginUser.userRole !== USER_ROLE_ADMIN) {
-      message.error('没有权限')
-      next(`/user/login?redirect=${to.fullPath}`)
+      message.error('没有权限访问管理页面')
+      next('/')
       return
     }
   } else {

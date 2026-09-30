@@ -228,16 +228,20 @@
                   type="primary"
                   size="large"
                   :loading="isCreating"
-                  :disabled="!topic.trim() || !hasQuota"
-                  @click="startCreate"
+                  :disabled="!topic.trim() || (isLoggedIn && !hasQuota)"
+                  @click="handleCreateClick"
                   class="create-btn"
                 >
                   <template #icon>
                     <RocketOutlined />
                   </template>
-                  开始创作
+                  {{ isLoggedIn ? '开始创作' : '登录后创作' }}
                 </a-button>
-                <div v-if="!hasQuota" class="quota-warning">
+                <div v-if="!isLoggedIn" class="quota-warning">
+                  <WarningOutlined />
+                  <span>请先 <RouterLink to="/user/login?redirect=/create">登录</RouterLink> 后再开始创作</span>
+                </div>
+                <div v-else-if="!hasQuota" class="quota-warning">
                   <WarningOutlined />
                   <span>配额已用完，无法创建文章</span>
                 </div>
@@ -570,7 +574,7 @@
             </div>
             <div class="quota-label">剩余可用</div>
             <a-progress
-              :percent="(quota / 5) * 100"
+              :percent="Math.min(100, Math.round((quota / quotaLimit) * 100))"
               :show-info="false"
               :stroke-color="quota <= 1 ? '#ff4d4f' : '#22C55E'"
               size="small"
@@ -1044,6 +1048,7 @@ import {
   DownloadOutlined,
   SaveOutlined,
 } from '@ant-design/icons-vue'
+import { DEFAULT_QUOTA } from '@/constants/user'
 import {
   createArticle,
   startArticle,
@@ -1084,6 +1089,21 @@ const isAdmin = computed(() => checkIsAdmin(loginUserStore.loginUser))
 const isVip = computed(() => checkIsVip(loginUserStore.loginUser))
 const quota = computed(() => loginUserStore.loginUser.quota ?? 0)
 const hasQuota = computed(() => checkHasQuota(loginUserStore.loginUser))
+const isLoggedIn = computed(() => Boolean(loginUserStore.loginUser.id))
+const quotaLimit = computed(() => Math.max(DEFAULT_QUOTA, quota.value, 1))
+
+const handleCreateClick = () => {
+  if (!isLoggedIn.value) {
+    const redirect = encodeURIComponent(route.fullPath)
+    void router.push(`/user/login?redirect=${redirect}`)
+    return
+  }
+  if (!hasQuota.value) {
+    message.error('配额不足，无法创建文章')
+    return
+  }
+  startCreate()
+}
 
 // 智能体步骤（对应后端 6 个步骤）
 const agentSteps = [

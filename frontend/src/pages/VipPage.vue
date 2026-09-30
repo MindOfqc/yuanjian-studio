@@ -264,7 +264,7 @@ onMounted(async () => {
 const handlePurchase = async () => {
   if (!loginUserStore.loginUser.id) {
     message.warning('请先登录')
-    router.push('/user/login')
+    router.push({ path: '/user/login', query: { redirect: '/vip' } })
     return
   }
 
@@ -283,7 +283,7 @@ const handlePurchase = async () => {
     }
   } catch (error) {
     console.error('创建支付失败:', error)
-    message.error('创建支付失败，请稀后重试')
+    message.error('创建支付失败，请稍后重试')
   } finally {
     purchasing.value = false
   }

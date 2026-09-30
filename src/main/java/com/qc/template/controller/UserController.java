@@ -184,9 +184,13 @@ public class UserController {
      */
     @PostMapping("/delete")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
-    public BaseResponse<Boolean> deleteUser(@RequestBody DeleteRequest deleteRequest) {
+    public BaseResponse<Boolean> deleteUser(@RequestBody DeleteRequest deleteRequest, HttpServletRequest request) {
         if (deleteRequest == null || deleteRequest.getId() <= 0) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR);
+        }
+        User loginUser = userService.getLoginUser(request);
+        if (loginUser.getId().equals(deleteRequest.getId())) {
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "不能删除当前登录的管理员账号");
         }
         boolean b = userService.removeById(deleteRequest.getId());
         return ResultUtils.success(b);

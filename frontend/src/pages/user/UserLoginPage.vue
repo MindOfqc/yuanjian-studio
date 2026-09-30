@@ -44,15 +44,25 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icons-vue'
 import { userLogin } from '@/api/userController'
 import { useLoginUserStore } from '@/stores/loginUser'
 
 const formState = reactive<API.UserLoginRequest>({ userAccount: '', userPassword: '' })
 const router = useRouter()
+const route = useRoute()
 const loginUserStore = useLoginUserStore()
 const isSubmitting = ref(false)
+
+const resolveRedirect = (): string => {
+  const raw = route.query.redirect
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) {
+    return '/'
+  }
+  return value
+}
 
 const handleSubmit = async (values: API.UserLoginRequest) => {
   isSubmitting.value = true
@@ -61,7 +71,7 @@ const handleSubmit = async (values: API.UserLoginRequest) => {
     if (res.data.code === 0 && res.data.data) {
       await loginUserStore.fetchLoginUser()
       message.success('登录成功')
-      await router.replace('/')
+      await router.replace(resolveRedirect())
     } else {
       message.error(`登录失败，${res.data.message}`)
     }

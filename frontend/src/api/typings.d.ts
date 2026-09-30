@@ -88,6 +88,9 @@ declare namespace API {
     sortOrder?: string
     userId?: number
     status?: string
+    keyword?: string
+    startTime?: string
+    endTime?: string
   }
 
   type ArticleVO = {
@@ -104,6 +107,7 @@ declare namespace API {
     fullContent?: string
     coverImage?: string
     images?: ImageItem[]
+    style?: string
     status?: string
     phase?: string
     errorMessage?: string

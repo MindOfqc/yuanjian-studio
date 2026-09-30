@@ -25,6 +25,7 @@ const router = createRouter({
     },
     {
       path: '/article/:taskId',
+      meta: { requiresAuth: true },
       name: '文章详情',
       component: () => import('@/pages/article/ArticleDetailPage.vue'),
     },
@@ -40,6 +41,7 @@ const router = createRouter({
     },
     {
       path: '/profile',
+      meta: { requiresAuth: true },
       name: '个人资料',
       component: () => import('@/pages/user/UserProfilePage.vue'),
     },

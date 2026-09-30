@@ -135,6 +135,23 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
             queryWrapper.eq("status", request.getStatus());
         }
 
+        // Filter by keyword across title/subtitle/topic.
+        String keyword = request.getKeyword();
+        if (keyword != null && !keyword.isBlank()) {
+            String like = "%" + keyword.trim() + "%";
+            queryWrapper.and(w -> w.like("mainTitle", like)
+                    .or().like("subTitle", like)
+                    .or().like("topic", like));
+        }
+
+        // Filter by create time range.
+        if (request.getStartTime() != null && !request.getStartTime().isBlank()) {
+            queryWrapper.ge("createTime", request.getStartTime().trim());
+        }
+        if (request.getEndTime() != null && !request.getEndTime().isBlank()) {
+            queryWrapper.le("createTime", request.getEndTime().trim());
+        }
+
         // 分页查询
         Page<Article> articlePage = this.page(new Page<>(current, size), queryWrapper);
 

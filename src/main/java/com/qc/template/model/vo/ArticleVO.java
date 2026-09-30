@@ -43,6 +43,11 @@ public class ArticleVO implements Serializable {
     private String userDescription;
 
     /**
+     * 文章风格
+     */
+    private String style;
+
+    /**
      * 主标题
      */
     private String mainTitle;

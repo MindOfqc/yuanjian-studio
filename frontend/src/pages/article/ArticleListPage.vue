@@ -271,7 +271,7 @@ const rowSelection = computed(() => ({
     selectedRowKeys.value = keys
   },
 }))
-const getArticleRowKey = (article: API.ArticleVO): TableRowKey => article.id ?? article.taskId ?? ''
+const getArticleRowKey = (article: API.ArticleVO): TableRowKey => article.id ?? `task-${article.taskId ?? ''}`
 const pagination = ref({
   current: 1,
   pageSize: 10,
@@ -286,39 +286,18 @@ const pagination = ref({
 const loadData = async () => {
   loading.value = true
   try {
+    const [start, end] = dateRange.value || []
     const res = await listArticle({
       pageNum: pagination.value.current,
       pageSize: pagination.value.pageSize,
-      // 如果后端支持，可以传递搜索参数
-      // keyword: searchKeyword.value,
-      // status: statusFilter.value,
+      keyword: searchKeyword.value?.trim() || undefined,
+      status: statusFilter.value || undefined,
+      startTime: start ? start.startOf('day').format('YYYY-MM-DD HH:mm:ss') : undefined,
+      endTime: end ? end.endOf('day').format('YYYY-MM-DD HH:mm:ss') : undefined,
     })
     const pageData = res.data.data
-    let records = pageData?.records || []
-
-    // 前端过滤（如果后端不支持）
-    if (searchKeyword.value) {
-      const keyword = searchKeyword.value.toLowerCase()
-      records = records.filter((item: API.ArticleVO) =>
-        item.mainTitle?.toLowerCase().includes(keyword) ||
-        item.topic?.toLowerCase().includes(keyword)
-      )
-    }
-
-    if (statusFilter.value) {
-      records = records.filter((item: API.ArticleVO) => item.status === statusFilter.value)
-    }
-
-    if (dateRange.value) {
-      const [start, end] = dateRange.value
-      records = records.filter((item: API.ArticleVO) => {
-        const createTime = dayjs(item.createTime)
-        return createTime.isAfter(start.startOf('day')) && createTime.isBefore(end.endOf('day'))
-      })
-    }
-
-    dataSource.value = records
-    pagination.value.total = pageData?.totalRow || 0
+    dataSource.value = pageData?.records || []
+    pagination.value.total = Number(pageData?.totalRow || 0)
     selectedRowKeys.value = []
   } catch (error: any) {
     message.error(error.message || '加载失败')
@@ -439,6 +418,10 @@ const exportSelectedArticles = async () => {
 
 // 删除文章
 const deleteArticle = async (record: API.ArticleVO) => {
+  if (record.id == null) {
+    message.error('缺少文章 ID，无法删除')
+    return
+  }
   try {
     await deleteArticleApi({ id: record.id })
     message.success('删除成功')
@@ -453,10 +436,17 @@ const clearSelection = () => {
 }
 
 const deleteSelectedArticles = async () => {
+  const ids = selectedRowKeys.value
+    .map((key) => Number(key))
+    .filter((id) => Number.isInteger(id) && id > 0)
+  if (!ids.length) {
+    message.error('选中的文章缺少有效 ID，无法删除')
+    return
+  }
   deleting.value = true
   try {
-    const res = await batchDeleteArticles({ ids: selectedRowKeys.value.map(Number) })
-    const deletedCount = res.data.data ?? 0
+    const res = await batchDeleteArticles({ ids })
+    const deletedCount = Number(res.data.data ?? 0)
     message.success(`已删除 ${deletedCount} 篇文章`)
     await loadData()
   } catch (error) {
@@ -478,7 +468,7 @@ const retryArticle = (record: API.ArticleVO) => {
         path: '/create',
         query: {
           topic: record.topic || '',
-          style: record.userDescription || ''
+          style: record.style || ''
         }
       })
     }
