@@ -1,9 +1,9 @@
 ---
 feature: ui-audit-fixes
-status: designed
+status: in-progress
 updated: 2026-09-30
-branch: main
-commits: 
+branch: fix/ui-audit-fixes
+commits: 33f8409..3062ed0
 ---
 
 # 沅笺 YuanJian Studio 界面与功能走查修复方案
