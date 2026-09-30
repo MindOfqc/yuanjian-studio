@@ -139,9 +139,8 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
         String keyword = request.getKeyword();
         if (keyword != null && !keyword.isBlank()) {
             String like = "%" + keyword.trim() + "%";
-            queryWrapper.and(w -> w.like("mainTitle", like)
-                    .or().like("subTitle", like)
-                    .or().like("topic", like));
+            queryWrapper.and("(mainTitle like {0} or subTitle like {1} or topic like {2})",
+                    like, like, like);
         }
 
         // Filter by create time range.
