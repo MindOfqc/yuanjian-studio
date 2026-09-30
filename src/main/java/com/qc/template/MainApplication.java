@@ -13,7 +13,6 @@ import org.springframework.context.annotation.EnableAspectJAutoProxy;
 @MapperScan("com.qc.template.mapper")
 @EnableAspectJAutoProxy(exposeProxy = true)
 public class MainApplication {
-
     public static void main(String[] args) {
         System.out.println();
         SpringApplication.run(MainApplication.class, args);

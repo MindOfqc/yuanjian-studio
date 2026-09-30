@@ -1,5 +1,5 @@
 /**
- * SSE 宸ュ叿鍑芥暟
+ * SSE
  */
 
 export interface SSEMessage {
@@ -33,7 +33,7 @@ export const connectSSE = (taskId: string, options: SSEOptions): EventSource => 
       const message: SSEMessage = JSON.parse(event.data)
       hasReportedError = false
       onMessage(message)
-      
+
       // 检查是否完成
       if (message.type === 'ALL_COMPLETE' || message.type === 'ERROR') {
         eventSource.close()

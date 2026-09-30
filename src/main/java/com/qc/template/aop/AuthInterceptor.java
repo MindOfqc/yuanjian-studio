@@ -16,6 +16,8 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import java.util.concurrent.ThreadPoolExecutor;
+
 /**
  * 权限校验 AOP
  *
@@ -45,6 +47,7 @@ public class AuthInterceptor {
         if (mustRoleEnum == null) {
             return joinPoint.proceed();
         }
+
         // 以下的代码：必须有这个权限才能过
         UserRoleEnum userRoleEnum = UserRoleEnum.getEnumByValue(loginUser.getUserRole());
         // 没有权限，直接拒绝
