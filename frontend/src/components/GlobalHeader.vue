@@ -86,7 +86,7 @@ import {
   BarChartOutlined,
   UserOutlined
 } from '@ant-design/icons-vue'
-import { isVip as checkIsVip } from '@/utils/permission'
+import { isAdmin, isVip as checkIsVip } from '@/utils/permission'
 
 const loginUserStore = useLoginUserStore()
 const router = useRouter()
@@ -135,8 +135,7 @@ const originItems = [
 const menuItems = computed(() => {
   return originItems.filter((item) => {
     if (item.admin) {
-      const loginUser = loginUserStore.loginUser
-      return loginUser && loginUser.userRole === 'admin'
+      return isAdmin(loginUserStore.loginUser)
     }
     return true
   })
@@ -144,15 +143,19 @@ const menuItems = computed(() => {
 
 // 退出登录
 const doLogout = async () => {
-  const res = await userLogout()
-  if (res.data.code === 0) {
-    loginUserStore.setLoginUser({
-      userName: '未登录',
-    })
-    message.success('退出登录成功')
-    await router.push('/user/login')
-  } else {
-    message.error('退出登录失败，' + res.data.message)
+  try {
+    const res = await userLogout()
+    if (res.data.code === 0) {
+      loginUserStore.setLoginUser({
+        userName: '未登录',
+      })
+      message.success('退出登录成功')
+      await router.push('/user/login')
+    } else {
+      message.error('退出登录失败，' + (res.data.message || '请稍后重试'))
+    }
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : '退出登录失败，请稍后重试')
   }
 }
 </script>

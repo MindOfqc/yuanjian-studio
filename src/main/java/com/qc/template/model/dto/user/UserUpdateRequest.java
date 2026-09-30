@@ -43,5 +43,10 @@ public class UserUpdateRequest implements Serializable {
      */
     private String userRole;
 
+    /**
+     * 剩余配额（管理员调整）
+     */
+    private Integer quota;
+
     private static final long serialVersionUID = 1L;
 }

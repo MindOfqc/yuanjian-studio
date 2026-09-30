@@ -128,6 +128,7 @@ import {
 } from '@ant-design/icons-vue'
 import { getStatistics } from '@/api/statisticsController'
 import { listNormalUserQuotas } from '@/api/userController'
+import { DEFAULT_QUOTA } from '@/constants/user'
 import type { EChartsOption } from 'echarts'
 import WorkspacePageHeader from '@/components/WorkspacePageHeader.vue'
 
@@ -523,7 +524,9 @@ const renderQuotaChart = () => {
     ? null
     : normalQuotaUsers.value.find((user) => String(user.id) === selectedQuotaUserId.value)
   const normalUserCount = Math.max(0, stats.value.normalUserCount ?? normalQuotaUsers.value.length)
-  const totalQuota = selectedUser ? 5 : normalUserCount * 5
+  const totalQuota = selectedUser
+    ? Math.max(DEFAULT_QUOTA, selectedUser.quota ?? 0)
+    : normalQuotaUsers.value.reduce((sum, user) => sum + Math.max(DEFAULT_QUOTA, user.quota ?? 0), 0)
   const remainingQuota = selectedUser
     ? Math.max(0, selectedUser.quota ?? 0)
     : normalQuotaUsers.value.reduce((sum, user) => sum + Math.max(0, user.quota ?? 0), 0)

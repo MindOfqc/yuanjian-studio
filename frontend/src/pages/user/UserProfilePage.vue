@@ -302,7 +302,7 @@
             </div>
             </div>
             <a-card :bordered="false" class="edit-card">
-            <a-form :model="profileForm" layout="vertical" @finish="saveProfile">
+            <a-form :model="profileForm" layout="vertical" :rules="profileRules" @finish="saveProfile">
               <div class="form-grid">
                 <a-form-item label="昵称" name="userName">
                   <a-input v-model:value="profileForm.userName" placeholder="输入你的创作者昵称" />
@@ -352,6 +352,7 @@ import { marked } from 'marked'
 import { useLoginUserStore } from '@/stores/loginUser.ts'
 import { getUserArticleStats, listArticle } from '@/api/articleController.ts'
 import { updateMyProfile, uploadAvatar } from '@/api/userController.ts'
+import { getStatusText as getArticleStatusText } from '@/utils/article'
 import profileOverviewBackground from '@/assets/profile/profile-overview-bg.webp'
 import creationStatsBackground from '@/assets/profile/creation-stats-bg.webp'
 import creationHistoryBackground from '@/assets/profile/creation-history-bg.webp'
@@ -629,12 +630,18 @@ const toggleArticleExpanded = (article: API.ArticleVO) => {
   expandedArticleKeys.value = next
 }
 
-const formatDate = (value?: string) => (value ? dayjs(value).format('YYYY.MM.DD HH:mm') : '尚未开始')
-
-const getStatusText = (status?: string) => {
-  const labels: Record<string, string> = { COMPLETED: '已完成', PROCESSING: '生成中', PENDING: '等待中', FAILED: '失败' }
-  return labels[status || ''] || '创作记录'
+const profileRules = {
+  userName: [{ max: 32, message: '昵称不超过 32 字' }],
+  userEmail: [
+    { pattern: /^[A-Za-z0-9._%+-]+@qq\.com$/i, message: '请输入有效的 QQ 邮箱' },
+  ],
+  userBlog: [{ type: 'url' as const, message: '请输入有效的 URL', warningOnly: true }],
+  userGithub: [{ type: 'url' as const, message: '请输入有效的 URL', warningOnly: true }],
 }
+
+const formatDate = (value?: string) => (value ? dayjs(value).format('YYYY.MM.DD HH:mm') : '—')
+
+const getStatusText = (status?: string) => getArticleStatusText(status || '—')
 
 const openAvatarPicker = () => avatarInput.value?.click()
 

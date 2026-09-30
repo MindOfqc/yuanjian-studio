@@ -28,7 +28,12 @@
               </template>
               编辑
             </a-button>
-            <a-button type="primary" @click="exportMarkdown" class="export-btn">
+            <a-button
+              v-if="article"
+              type="primary"
+              @click="exportMarkdown"
+              class="export-btn"
+            >
               <template #icon>
                 <DownloadOutlined />
               </template>
@@ -44,6 +49,12 @@
         <a-card :bordered="false" v-if="article" class="article-card">
           <!-- 标题 -->
           <div class="title-section">
+            <img
+              v-if="article.coverImage"
+              :src="article.coverImage"
+              :alt="article.mainTitle || '文章封面'"
+              class="cover-image"
+            />
             <h1 class="main-title">{{ article.mainTitle }}</h1>
             <p class="sub-title">{{ article.subTitle }}</p>
             <div class="meta-info">
@@ -198,6 +209,7 @@ import {
   ThunderboltOutlined
 } from '@ant-design/icons-vue'
 import { getArticle, getExecutionLogs } from '@/api/articleController'
+import { STATUS_TAG_COLOR_MAP, STATUS_TEXT_MAP } from '@/constants/article'
 import { mergeArticleImages } from '@/utils/article'
 import { marked } from 'marked'
 import dayjs from 'dayjs'
@@ -252,7 +264,11 @@ const loadExecutionLogs = async (taskId: string) => {
 
 // 返回
 const goBack = () => {
-  router.back()
+  if (window.history.length > 1) {
+    router.back()
+    return
+  }
+  router.replace('/article/list')
 }
 
 // 导出 Markdown
@@ -285,11 +301,14 @@ const exportMarkdown = () => {
     }
   }
 
+  const safeName = (article.value.mainTitle || article.value.topic || '未命名文章')
+    .replace(/[\\/:*?"<>|]/g, '_')
+    .slice(0, 80) || '未命名文章'
   const blob = new Blob([markdown], { type: 'text/markdown' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `${article.value.mainTitle}.md`
+  a.download = `${safeName}.md`
   a.click()
   URL.revokeObjectURL(url)
 
@@ -307,24 +326,12 @@ const formatDuration = (durationMs?: number) => {
 
 // 获取状态颜色
 const getStatusColor = (status: string) => {
-  const colorMap: Record<string, string> = {
-    PENDING: 'default',
-    PROCESSING: 'processing',
-    COMPLETED: 'success',
-    FAILED: 'error',
-  }
-  return colorMap[status] || 'default'
+  return STATUS_TAG_COLOR_MAP[status] || 'default'
 }
 
 // 获取状态文本
 const getStatusText = (status: string) => {
-  const textMap: Record<string, string> = {
-    PENDING: '等待中',
-    PROCESSING: '生成中',
-    COMPLETED: '已完成',
-    FAILED: '失败',
-  }
-  return textMap[status] || status
+  return STATUS_TEXT_MAP[status] || status
 }
 
 // 仅展示用户可理解的关键步骤，隐藏 SSE 回放等内部事件。
@@ -363,7 +370,8 @@ const handleRetry = () => {
       router.push({
         path: '/create',
         query: {
-          topic: article.value?.topic
+          topic: article.value?.topic || '',
+          style: article.value?.style || '',
         }
       })
     }
@@ -505,6 +513,16 @@ onMounted(() => {
   .title-section {
     margin-bottom: 28px;
     text-align: center;
+
+    .cover-image {
+      display: block;
+      width: 100%;
+      max-height: 360px;
+      object-fit: cover;
+      border-radius: var(--radius-lg);
+      margin-bottom: 20px;
+      background: var(--color-background-secondary);
+    }
 
     .main-title {
       font-size: 28px;

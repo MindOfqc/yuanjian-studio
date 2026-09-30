@@ -67,6 +67,7 @@
               <span class="time-text">{{ dayjs(record.createTime).format('YYYY-MM-DD HH:mm:ss') }}</span>
             </template>
             <template v-else-if="column.key === 'action'">
+              <a-button type="link" class="edit-btn" @click="openEdit(record)">编辑</a-button>
               <a-popconfirm
                 title="确定要删除此用户吗？"
                 ok-text="确定"
@@ -80,12 +81,30 @@
         </a-table>
       </a-card>
     </div>
+
+    <a-modal
+      v-model:open="editVisible"
+      title="编辑用户"
+      :confirm-loading="editSaving"
+      ok-text="保存"
+      cancel-text="取消"
+      @ok="saveEdit"
+    >
+      <a-form layout="vertical">
+        <a-form-item label="用户角色">
+          <a-select v-model:value="editForm.userRole" :options="roleOptions" />
+        </a-form-item>
+        <a-form-item label="剩余配额">
+          <a-input-number v-model:value="editForm.quota" :min="0" :max="9999" style="width: 100%" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
   </div>
 </template>
 <script lang="ts" setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { batchDeleteUsers, deleteUser, listUserVoByPage } from '@/api/userController.ts'
+import { batchDeleteUsers, deleteUser, listUserVoByPage, updateUser } from '@/api/userController.ts'
 import { message } from 'ant-design-vue'
 import { DeleteOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
@@ -159,7 +178,7 @@ const columns = [
   {
     title: '操作',
     key: 'action',
-    width: 84,
+    width: 120,
   },
 ]
 
@@ -171,6 +190,48 @@ type TableRowKey = string | number
 const selectedRowKeys = ref<TableRowKey[]>([])
 const deleting = ref(false)
 const loading = ref(false)
+const editVisible = ref(false)
+const editSaving = ref(false)
+const editForm = reactive<{ id?: number; userRole: string; quota: number }>({
+  id: undefined,
+  userRole: 'user',
+  quota: 0,
+})
+const roleOptions = [
+  { value: 'user', label: '普通用户' },
+  { value: 'vip', label: 'VIP 会员' },
+  { value: 'admin', label: '管理员' },
+]
+
+const openEdit = (record: API.UserVO) => {
+  editForm.id = record.id
+  editForm.userRole = record.userRole || 'user'
+  editForm.quota = record.quota ?? 0
+  editVisible.value = true
+}
+
+const saveEdit = async () => {
+  if (editForm.id == null) return
+  editSaving.value = true
+  try {
+    const res = await updateUser({
+      id: editForm.id,
+      userRole: editForm.userRole,
+      quota: editForm.quota,
+    })
+    if (res.data.code === 0) {
+      message.success('已保存')
+      editVisible.value = false
+      await fetchData()
+    } else {
+      message.error(res.data.message || '保存失败')
+    }
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : '保存失败')
+  } finally {
+    editSaving.value = false
+  }
+}
 const loginUserStore = useLoginUserStore()
 const route = useRoute()
 const router = useRouter()

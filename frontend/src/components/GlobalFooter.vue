@@ -24,7 +24,9 @@
         </svg>
       </div>
 
-      <p class="contact-email">mindofqc.me</p>
+      <p class="contact-email">
+        <a href="https://mindofqc.me" target="_blank" rel="noopener noreferrer">mindofqc.me</a>
+      </p>
 
       <nav class="social-links" aria-label="个人主页">
         <template v-for="link in socialLinks" :key="link.label">

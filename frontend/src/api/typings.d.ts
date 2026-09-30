@@ -443,6 +443,7 @@ declare namespace API {
     userBlog?: string
     userGithub?: string
     userRole?: string
+    quota?: number
   }
 
   type UserVO = {

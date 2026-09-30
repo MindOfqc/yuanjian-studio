@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useLoginUserStore } from '@/stores/loginUser'
+import { getStatusText as getArticleStatusText } from '@/utils/article'
 import dayjs from 'dayjs'
 import {
   ArrowRightOutlined,
@@ -156,11 +157,7 @@ const loadRecentArticles = async () => {
 }
 
 const formatTime = (time: string | undefined) => (time ? dayjs(time).format('MM-DD HH:mm') : '--')
-const statusText = (status?: string) => {
-  if (status === 'COMPLETED') return '已完成'
-  if (status === 'PROCESSING') return '生成中'
-  return '等待中'
-}
+const statusText = (status?: string) => getArticleStatusText(status || '')
 
 const markBackgroundReady = (name: string) => {
   readyBackgrounds.value = { ...readyBackgrounds.value, [name]: true }

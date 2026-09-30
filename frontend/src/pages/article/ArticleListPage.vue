@@ -183,6 +183,7 @@ import {
   RedoOutlined
 } from '@ant-design/icons-vue'
 import { batchDeleteArticles, listArticle, deleteArticle as deleteArticleApi, getArticle } from '@/api/articleController'
+import { getStatusText as getArticleStatusText } from '@/utils/article'
 import dayjs, { type Dayjs } from 'dayjs'
 import WorkspacePageHeader from '@/components/WorkspacePageHeader.vue'
 
@@ -486,15 +487,7 @@ const formatDate = (date: string) => {
 }
 
 // 获取状态文本
-const getStatusText = (status: string) => {
-  const textMap: Record<string, string> = {
-    PENDING: '等待中',
-    PROCESSING: '生成中',
-    COMPLETED: '已完成',
-    FAILED: '失败',
-  }
-  return textMap[status] || status
-}
+const getStatusText = (status: string) => getArticleStatusText(status)
 
 onMounted(() => {
   restoreListState()

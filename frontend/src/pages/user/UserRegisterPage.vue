@@ -52,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onBeforeUnmount, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { useRouter } from 'vue-router'
 import { ArrowRightOutlined, LockOutlined, MailOutlined, SafetyOutlined, UserOutlined } from '@ant-design/icons-vue'
@@ -62,6 +62,11 @@ const router = useRouter()
 const isSubmitting = ref(false)
 const isSendingCode = ref(false)
 const countdown = ref(0)
+let countdownTimer: number | undefined
+
+onBeforeUnmount(() => {
+  if (countdownTimer) window.clearInterval(countdownTimer)
+})
 const formState = reactive<API.UserRegisterRequest>({ userAccount: '', userPassword: '', checkPassword: '', userName: '', userEmail: '', verificationCode: '' })
 
 const validateCheckPassword = (_rule: unknown, value: string, callback: (error?: Error) => void) => {
@@ -84,9 +89,13 @@ const sendCode = async () => {
     }
     message.success('验证码已发送，请查收邮箱')
     countdown.value = 60
-    const timer = window.setInterval(() => {
+    if (countdownTimer) window.clearInterval(countdownTimer)
+    countdownTimer = window.setInterval(() => {
       countdown.value -= 1
-      if (countdown.value <= 0) window.clearInterval(timer)
+      if (countdown.value <= 0) {
+        window.clearInterval(countdownTimer)
+        countdownTimer = undefined
+      }
     }, 1000)
   } catch (error) {
     console.error('验证码发送失败:', error)

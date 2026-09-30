@@ -135,7 +135,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { CheckOutlined, DeleteOutlined, PlusOutlined, RobotOutlined, CrownOutlined } from '@ant-design/icons-vue'
-import { message } from 'ant-design-vue'
+import { message, Modal } from 'ant-design-vue'
 import Sortable from 'sortablejs'
 import { aiModifyOutline } from '@/api/articleController'
 import { useLoginUserStore } from '@/stores/loginUser'
@@ -221,10 +221,21 @@ const addSection = () => {
 }
 
 const deleteSection = (index: number) => {
-  outlineSections.value.splice(index, 1)
-  // 更新 section 序号
-  outlineSections.value.forEach((sec, idx) => {
-    sec.section = idx + 1
+  if (outlineSections.value.length <= 1) {
+    message.warning('至少保留一个章节')
+    return
+  }
+  Modal.confirm({
+    title: '删除章节',
+    content: `确定删除第 ${index + 1} 章及其要点吗？`,
+    okText: '删除',
+    cancelText: '取消',
+    onOk: () => {
+      outlineSections.value.splice(index, 1)
+      outlineSections.value.forEach((sec, idx) => {
+        sec.section = idx + 1
+      })
+    },
   })
 }
 
@@ -236,7 +247,9 @@ const deletePoint = (sectionIndex: number, pointIndex: number) => {
   const section = outlineSections.value[sectionIndex]
   if (section.points.length > 1) {
     section.points.splice(pointIndex, 1)
+    return
   }
+  message.warning('每个章节至少保留一个要点')
 }
 
 const handleConfirm = () => {

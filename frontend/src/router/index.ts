@@ -60,6 +60,11 @@ const router = createRouter({
       name: '会员购买',
       component: () => import('@/pages/VipPage.vue'),
     },
+    {
+      path: '/:pathMatch(.*)*',
+      name: '404',
+      component: () => import('@/pages/NotFoundPage.vue'),
+    },
   ],
 })
 

@@ -101,7 +101,7 @@ const userDescription = ref('')
 
 const canConfirm = computed(() => {
   if (selectedIndex.value === -1) {
-    return customMainTitle.value.trim() && customSubTitle.value.trim()
+    return Boolean(customMainTitle.value.trim())
   }
   return selectedIndex.value >= 0 && selectedIndex.value < props.titleOptions.length
 })

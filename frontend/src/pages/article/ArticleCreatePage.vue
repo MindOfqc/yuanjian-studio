@@ -833,7 +833,7 @@
             </a-button>
             <a-button block type="primary" @click="resetCreate" class="action-btn primary">
               <RedoOutlined />
-              再创作一章
+              再创作一篇
             </a-button>
           </div>
         </div>
@@ -933,8 +933,16 @@
     </div>
 
     <!-- 错误提示 -->
-    <a-modal v-model:open="errorVisible" title="创作失败" @ok="errorVisible = false">
+    <a-modal
+      v-model:open="errorVisible"
+      title="创作失败"
+      ok-text="重新开始"
+      cancel-text="保留进度"
+      @ok="handleErrorRestart"
+      @cancel="errorVisible = false"
+    >
       <p>{{ errorMessage }}</p>
+      <p class="error-hint">已生成的标题/大纲/正文会保留，可继续查看或从当前阶段重试。</p>
     </a-modal>
 
     <a-modal v-model:open="helpVisible" title="使用帮助" :footer="null" :width="640">
@@ -1190,6 +1198,11 @@ const currentStep = ref(0)
 const taskId = ref('')
 const errorVisible = ref(false)
 const errorMessage = ref('')
+
+const handleErrorRestart = () => {
+  errorVisible.value = false
+  resetCreate()
+}
 const helpVisible = ref(false)
 const feedbackVisible = ref(false)
 const feedbackContent = ref('')
@@ -2419,7 +2432,10 @@ const handleSSEMessage = (msg: SSEMessage) => {
       isCreating.value = false
       currentStepStatus.value = 'failed'
       currentStepStatusText.value = '创作失败'
-      currentPhase.value = 'INPUT'
+      // 保留已生成进度，便于查看与局部恢复；仅在尚未进入流程时回到输入
+      if (currentPhase.value === 'INPUT' || currentPhase.value === 'TITLE_GENERATING') {
+        currentPhase.value = 'INPUT'
+      }
       addLog(`创作失败: ${msg.message || '未知错误'}`, 'error')
       break
   }
