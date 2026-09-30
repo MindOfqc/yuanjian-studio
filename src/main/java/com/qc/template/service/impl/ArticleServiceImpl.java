@@ -2,6 +2,8 @@ package com.qc.template.service.impl;
 
 import cn.hutool.core.util.IdUtil;
 import com.mybatisflex.core.paginate.Page;
+import com.mybatisflex.core.query.QueryColumn;
+import com.mybatisflex.core.query.QueryCondition;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.qc.template.exception.BusinessException;
@@ -31,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import com.qc.template.model.enums.ImageMethodEnum;
@@ -138,9 +141,10 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
         // Filter by keyword across title/subtitle/topic.
         String keyword = request.getKeyword();
         if (keyword != null && !keyword.isBlank()) {
-            String like = "%" + keyword.trim() + "%";
-            queryWrapper.and("(mainTitle like {0} or subTitle like {1} or topic like {2})",
-                    like, like, like);
+            String kw = keyword.trim();
+            queryWrapper.and(QueryCondition.create(new QueryColumn("mainTitle"), "like", "%" + kw + "%")
+                    .or(QueryCondition.create(new QueryColumn("subTitle"), "like", "%" + kw + "%"))
+                    .or(QueryCondition.create(new QueryColumn("topic"), "like", "%" + kw + "%")));
         }
 
         // Filter by create time range.
