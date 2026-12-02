@@ -13,6 +13,8 @@ export interface SSEOptions {
   onOpen?: () => void
   onError?: (error: Event) => void
   onComplete?: () => void
+  onRecovered?: () => void
+  onReplayUnavailable?: () => void
 }
 
 /** A reconnecting SSE connection. Calling close also cancels pending retries. */
@@ -21,12 +23,13 @@ export interface SSEConnection {
 }
 
 export const connectSSE = (taskId: string, options: SSEOptions): SSEConnection => {
-  const { onMessage, onOpen, onError, onComplete } = options
+  const { onMessage, onOpen, onError, onComplete, onRecovered, onReplayUnavailable } = options
   let source: EventSource | null = null
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let closed = false
   let opened = false
   let hasReportedError = false
+  let lastEventId = ''
 
   const close = () => {
     closed = true
@@ -37,17 +40,13 @@ export const connectSSE = (taskId: string, options: SSEOptions): SSEConnection =
 
   const open = () => {
     if (closed) return
-    const current = new EventSource(`/api/article/progress/${encodeURIComponent(taskId)}`)
+    const query = lastEventId ? `?lastEventId=${encodeURIComponent(lastEventId)}` : ''
+    const current = new EventSource(`/api/article/progress/${encodeURIComponent(taskId)}${query}`)
     source = current
 
     current.onopen = () => {
       if (closed || source !== current) return
       hasReportedError = false
-      // Starting the task is a one-time action, not a reconnect callback.
-      if (!opened) {
-        opened = true
-        onOpen?.()
-      }
     }
 
     current.onmessage = (event) => {
@@ -59,7 +58,24 @@ export const connectSSE = (taskId: string, options: SSEOptions): SSEConnection =
         console.error('SSE 消息解析失败:', error)
         return
       }
+      if (msg.type === 'SSE_READY') {
+        if (event.lastEventId) lastEventId = event.lastEventId
+        if (!opened) {
+          opened = true
+          onOpen?.()
+        }
+        return
+      }
+      if (msg.type === 'SSE_RESET') {
+        onReplayUnavailable?.()
+        return
+      }
+      if (msg.type === 'SSE_REPLAY_DONE') {
+        onRecovered?.()
+        return
+      }
       onMessage(msg)
+      if (event.lastEventId) lastEventId = event.lastEventId
       if (msg.type === 'ALL_COMPLETE' || msg.type === 'ERROR') {
         close()
         onComplete?.()

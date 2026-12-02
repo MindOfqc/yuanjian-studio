@@ -28,15 +28,23 @@ test('reconnects once, does not restart the task, and stops at completion', () =
     })
     assert.equal(sources[0].url, '/api/article/progress/task%2F1')
     sources[0].onopen()
+    assert.equal(opens, 0)
+    sources[0].onmessage({ data: '{"type":"SSE_READY"}', lastEventId: 'epoch:0' })
+    assert.equal(opens, 1)
+    sources[0].onmessage({ data: '{"type":"AGENT3_STREAMING","content":"A"}', lastEventId: 'epoch:1' })
     sources[0].onerror({})
     sources[0].onerror({})
     assert.equal(errors, 1)
     assert.equal(timers.size, 1)
     const retry = [...timers.values()][0]; timers.clear(); retry()
+    assert.equal(sources[1].url, '/api/article/progress/task%2F1?lastEventId=epoch%3A1')
     sources[1].onopen()
+    sources[1].onmessage({ data: '{"type":"SSE_READY"}', lastEventId: '' })
+    sources[1].onmessage({ data: '{"type":"AGENT3_STREAMING","content":"B"}', lastEventId: 'epoch:2' })
+    sources[1].onmessage({ data: '{"type":"SSE_REPLAY_DONE"}', lastEventId: 'epoch:2' })
     assert.equal(opens, 1)
     sources[1].onmessage({ data: '{"type":"ALL_COMPLETE"}' })
-    assert.deepEqual(messages, ['ALL_COMPLETE'])
+    assert.deepEqual(messages, ['AGENT3_STREAMING', 'AGENT3_STREAMING', 'ALL_COMPLETE'])
     assert.equal(completions, 1)
     assert.equal(sources[1].closed, true)
     sources[1].onerror({})
@@ -61,6 +69,32 @@ test('closing during a disconnect cancels the pending retry', () => {
     assert.equal(typeof pending, 'function')
     closeSSE(connection)
     assert.equal(pending, undefined)
+  } finally {
+    ;[globalThis.EventSource, globalThis.setTimeout, globalThis.clearTimeout] = originals
+  }
+})
+
+
+test('reports a replay gap and does not forward protocol messages', () => {
+  const originals = [globalThis.EventSource, globalThis.setTimeout, globalThis.clearTimeout]
+  const sources = []
+  class FakeEventSource { constructor() { sources.push(this) } close() {} }
+  globalThis.EventSource = FakeEventSource
+  try {
+    let gaps = 0, recovered = 0, opens = 0
+    const messages = []
+    const connection = connectSSE('task', {
+      onMessage: (msg) => messages.push(msg), onOpen: () => opens++,
+      onReplayUnavailable: () => gaps++, onRecovered: () => recovered++,
+    })
+    sources[0].onmessage({ data: '{"type":"SSE_READY"}', lastEventId: 'epoch:0' })
+    sources[0].onmessage({ data: '{"type":"SSE_RESET"}', lastEventId: 'epoch:0' })
+    sources[0].onmessage({ data: '{"type":"SSE_REPLAY_DONE"}', lastEventId: 'epoch:0' })
+    assert.equal(opens, 1)
+    assert.equal(gaps, 1)
+    assert.equal(recovered, 1)
+    assert.deepEqual(messages, [])
+    closeSSE(connection)
   } finally {
     ;[globalThis.EventSource, globalThis.setTimeout, globalThis.clearTimeout] = originals
   }

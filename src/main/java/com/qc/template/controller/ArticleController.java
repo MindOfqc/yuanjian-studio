@@ -148,7 +148,9 @@ public class ArticleController {
      */
     @GetMapping("/progress/{taskId}")
     @Operation(summary = "获取文章生成进度(SSE)")
-    public SseEmitter getProgress(@PathVariable String taskId, HttpServletRequest httpServletRequest) {
+    public SseEmitter getProgress(@PathVariable String taskId,
+                                  @RequestParam(value = "lastEventId", required = false) String lastEventId,
+                                  HttpServletRequest httpServletRequest) {
         ThrowUtils.throwIf(taskId == null || taskId.trim().isEmpty(), 
                 ErrorCode.PARAMS_ERROR, "任务ID不能为空");
 
@@ -157,10 +159,7 @@ public class ArticleController {
         articleService.getArticleDetail(taskId, loginUser);
 
         // 创建 SSE Emitter
-        SseEmitter emitter = sseEmitterManager.createEmitter(taskId);
-
-        // 先发送握手事件，确保浏览器收到响应并触发 EventSource.onopen，随后前端再启动阶段1。
-        sseEmitterManager.send(taskId, GsonUtils.toJson(Map.of("type", "SSE_READY")));
+        SseEmitter emitter = sseEmitterManager.createEmitter(taskId, lastEventId);
 
         // EventSource 重连后若任务已结束，立即补发终态供前端同步最终图文。
         if (ArticleStatusEnum.COMPLETED.getValue().equals(articleService.getArticleDetail(taskId, loginUser).getStatus())) {

@@ -1564,6 +1564,7 @@ const aiEditing = ref(false)
 let eventSource: SSEConnection | null = null
 let executionLogsTimer: number | undefined
 let pollingFallbackActive = false
+let reconnectFallbackTimer: number | undefined
 let pollingInFlight = false
 
 const stopExecutionLogsPolling = () => {
@@ -1902,6 +1903,7 @@ const syncTaskSnapshot = (snapshot: API.ArticleVO | undefined) => {
   }
 
   if (snapshot.status === 'COMPLETED' || snapshot.status === 'FAILED') {
+    clearReconnectFallbackTimer()
     closeSSE(eventSource)
     eventSource = null
   }
@@ -1928,7 +1930,9 @@ const startExecutionLogsPolling = (existingTaskId: string) => {
       await loadExecutionLogs(existingTaskId)
       const response = await getArticle({ taskId: existingTaskId })
       const snapshot = response.data.data
-      syncTaskSnapshot(snapshot)
+      if (pollingFallbackActive || snapshot?.status === 'COMPLETED' || snapshot?.status === 'FAILED') {
+        syncTaskSnapshot(snapshot)
+      }
       if (!isArticleRunning(snapshot?.status)) stopExecutionLogsPolling()
     } catch (error) {
       console.warn('刷新文章任务状态失败:', error)
@@ -2152,8 +2156,11 @@ const startCreate = async () => {
 
     // 先建立 SSE 连接，连接真正打开后再启动后端任务，避免丢失标题流式事件
     addLog('已建立实时连接，开始生成...', 'info')
+    pollingFallbackActive = false
     eventSource = connectSSE(taskId.value, {
-      onMessage: handleSSEMessage,
+      onMessage: handleLiveSSEMessage,
+      onRecovered: handleSSERecovered,
+      onReplayUnavailable: activatePollingFallback,
       onOpen: () => {
         void startArticleGeneration(taskId.value)
       },
@@ -2537,8 +2544,11 @@ const restoreArticleForEditing = async (existingTaskId: string) => {
     }
 
     if (isArticleRunning(existingArticle.status)) {
+      pollingFallbackActive = false
       eventSource = connectSSE(existingTaskId, {
-        onMessage: handleSSEMessage,
+        onMessage: handleLiveSSEMessage,
+        onRecovered: handleSSERecovered,
+        onReplayUnavailable: activatePollingFallback,
         onOpen: () => {
           void startArticleGeneration(existingTaskId)
         },
@@ -2604,19 +2614,40 @@ const handleConfirmOutline = async (
   }
 }
 
-// 处理 SSE 错误
+// Keep snapshots and replayed streaming fragments from updating the UI at the same time.
+const clearReconnectFallbackTimer = () => {
+  if (reconnectFallbackTimer !== undefined) window.clearTimeout(reconnectFallbackTimer)
+  reconnectFallbackTimer = undefined
+}
+
+const activatePollingFallback = () => {
+  clearReconnectFallbackTimer()
+  if (pollingFallbackActive || !taskId.value) return
+  pollingFallbackActive = true
+  addLog('实时消息无法完整恢复，已切换为状态同步', 'info')
+  startExecutionLogsPolling(taskId.value)
+}
+
+const handleLiveSSEMessage = (msg: SSEMessage) => {
+  if (!pollingFallbackActive || msg.type === 'ALL_COMPLETE' || msg.type === 'ERROR') {
+    handleSSEMessage(msg)
+  }
+}
+
+const handleSSERecovered = () => {
+  clearReconnectFallbackTimer()
+}
+
 const handleSSEError = (error: Event) => {
   console.error('SSE错误:', error)
-  if (!pollingFallbackActive && taskId.value) {
-    pollingFallbackActive = true
-    addLog('实时连接暂时中断，已切换为状态同步', 'info')
-    startExecutionLogsPolling(taskId.value)
+  if (!pollingFallbackActive && reconnectFallbackTimer === undefined) {
+    reconnectFallbackTimer = window.setTimeout(activatePollingFallback, 15000)
   }
 }
 
 // 处理 SSE 完成
 const handleSSEComplete = () => {
-  // SSE 在 ALL_COMPLETE 或 ERROR 后由连接工具主动关闭。
+  clearReconnectFallbackTimer()
 }
 
 const copyTextWithFallback = (text: string) => {
@@ -2874,6 +2905,7 @@ const selectImageVersion = async (versionId?: string) => {
 }
 
 const resetCreate = () => {
+  clearReconnectFallbackTimer()
   closeSSE(eventSource)
   eventSource = null
   stopExecutionLogsPolling()
@@ -3059,6 +3091,7 @@ const selectHotTopic = (item: API.HotTopicItem) => {
 // 组件卸载前关闭 SSE
 onBeforeUnmount(() => {
   if (hotTopicsLoadTimer !== undefined) window.clearTimeout(hotTopicsLoadTimer)
+  clearReconnectFallbackTimer()
   closeSSE(eventSource)
   stopExecutionLogsPolling()
   stopHotTopicLoop()
