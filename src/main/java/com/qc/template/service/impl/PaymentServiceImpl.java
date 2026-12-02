@@ -216,6 +216,8 @@ public class PaymentServiceImpl implements PaymentService {
                 .status(PaymentStatusEnum.PENDING.getValue())
                 .productType(productType.getValue())
                 .description(productType.getDescription())
+                .createTime(LocalDateTime.now())
+                .updateTime(LocalDateTime.now())
                 .build();
         paymentRecordMapper.insert(record);
     }
