@@ -56,6 +56,11 @@ const router = createRouter({
       component: () => import('@/pages/admin/StatisticsPage.vue'),
     },
     {
+      path: '/admin/logs',
+      name: '执行日志',
+      component: () => import('@/pages/admin/AgentLogsPage.vue'),
+    },
+    {
       path: '/payment/records',
       meta: { requiresAuth: true },
       name: '支付记录',

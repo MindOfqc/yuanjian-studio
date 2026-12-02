@@ -132,6 +132,12 @@ const originItems = [
     label: '数据',
     admin: true,
   },
+  {
+    key: '/admin/logs',
+    icon: UnorderedListOutlined,
+    label: '日志',
+    admin: true,
+  },
 ]
 
 // 过滤菜单项

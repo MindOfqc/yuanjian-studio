@@ -33,6 +33,7 @@ import GlobalFooter from '@/components/GlobalFooter.vue'
 :deep(.article-list-page),
 :deep(.article-detail-page),
 :deep(#userManagePage),
+:deep(.agent-logs-page),
 :deep(.statistics-page) {
   padding-top: 88px;
 }
@@ -42,6 +43,7 @@ import GlobalFooter from '@/components/GlobalFooter.vue'
   :deep(.article-list-page),
   :deep(.article-detail-page),
   :deep(#userManagePage),
+  :deep(.agent-logs-page),
   :deep(.statistics-page) {
     padding-top: 72px;
   }

@@ -1,0 +1,22 @@
+groups:
+  - name: agent-execution
+    rules:
+      # Require at least 10 completed calls in 15 minutes; change 0.9 to your threshold.
+      - alert: AgentSuccessRateLow
+        expr: |
+          (sum(increase(yuanjian_agent_executions_total{status="success"}[15m])) / sum(increase(yuanjian_agent_executions_total[15m])) < 0.9)
+          and (sum(increase(yuanjian_agent_executions_total[15m])) >= 10)
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "智能体执行成功率低于 90%"
+          description: "最近 15 分钟智能体方法成功率为 {{ $value | humanizePercentage }}。"
+      - alert: BackendMetricsUnavailable
+        expr: up{job="yuanjian"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "后端监控指标不可用"
+          description: "Prometheus 连续 2 分钟无法抓取后端指标。"

@@ -1,0 +1,58 @@
+{
+  "uid": "yuanjian-agent",
+  "title": "沅笺 · 智能体监控",
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "title": "近 15 分钟执行成功率", "type": "stat",
+      "description": "带 @AgentExecution 注解的方法调用，排除创作事件；无调用时无数据。",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 }, "overrides": [] },
+      "targets": [{ "refId": "A", "expr": "sum(increase(yuanjian_agent_executions_total{status=\"success\"}[15m])) / sum(increase(yuanjian_agent_executions_total[15m]))", "instant": true }]
+    },
+    {
+      "id": 2, "title": "近 15 分钟执行次数", "type": "stat",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(increase(yuanjian_agent_executions_total[15m]))", "instant": true }]
+    },
+    {
+      "id": 3, "title": "后端抓取状态", "type": "stat",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "up{job=\"yuanjian\"}", "instant": true }]
+    },
+    {
+      "id": 4, "title": "智能体执行速率", "type": "timeseries",
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "targets": [{ "refId": "A", "expr": "sum by (status) (rate(yuanjian_agent_executions_total[5m]))", "legendFormat": "{{status}}" }]
+    },
+    {
+      "id": 5, "title": "智能体平均执行耗时", "type": "timeseries",
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [{ "refId": "A", "expr": "sum(rate(yuanjian_agent_execution_duration_seconds_sum[5m])) / sum(rate(yuanjian_agent_execution_duration_seconds_count[5m]))", "legendFormat": "平均耗时" }]
+    },
+    {
+      "id": 6, "title": "JVM 堆内存", "type": "timeseries",
+      "gridPos": { "x": 0, "y": 13, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+      "targets": [{ "refId": "A", "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})", "legendFormat": "已使用" }, { "refId": "B", "expr": "sum(jvm_memory_max_bytes{area=\"heap\"})", "legendFormat": "最大值" }]
+    },
+    {
+      "id": 7, "title": "HTTP 请求速率", "type": "timeseries",
+      "gridPos": { "x": 12, "y": 13, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [{ "refId": "A", "expr": "sum by (status) (rate(http_server_requests_seconds_count[5m]))", "legendFormat": "{{status}}" }]
+    }
+  ]
+}

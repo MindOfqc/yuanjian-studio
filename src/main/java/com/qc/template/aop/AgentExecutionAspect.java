@@ -5,6 +5,7 @@ import com.alibaba.cloud.ai.graph.OverAllState;
 import com.qc.template.model.dto.article.ArticleState;
 import com.qc.template.model.entity.AgentLog;
 import com.qc.template.service.AgentLogService;
+import com.qc.template.monitoring.AgentExecutionMetrics;
 import com.qc.template.utils.GsonUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ import java.util.Map;
 public class AgentExecutionAspect {
 
     private final AgentLogService agentLogService;
+    private final AgentExecutionMetrics executionMetrics;
 
     @Around("@annotation(agentExecution)")
     public Object aroundAgentExecution(ProceedingJoinPoint pjp, AgentExecution agentExecution) throws Throwable {
@@ -78,6 +80,7 @@ public class AgentExecutionAspect {
             
             throw e;
         } finally {
+            executionMetrics.record(agentLog.getStatus(), agentLog.getDurationMs());
             // 异步保存日志
             agentLogService.saveLogAsync(agentLog);
         }
