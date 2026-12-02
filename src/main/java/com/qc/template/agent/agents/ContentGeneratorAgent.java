@@ -1,6 +1,6 @@
 package com.qc.template.agent.agents;
 
-import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatModel;
+import com.qc.template.agent.AgentModel;
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
 import com.qc.template.agent.context.StreamHandlerContext;
@@ -12,8 +12,6 @@ import com.qc.template.model.enums.SseMessageTypeEnum;
 import com.qc.template.utils.GsonUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -21,6 +19,7 @@ import reactor.core.scheduler.Schedulers;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
@@ -35,7 +34,7 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 public class ContentGeneratorAgent implements NodeAction {
 
-    private final DashScopeChatModel chatModel;
+    private final AgentModel model;
 
     @Value("${article.agent.content.max-parallel-sections:3}")
     private int maxParallelSections = 3;
@@ -79,33 +78,35 @@ public class ContentGeneratorAgent implements NodeAction {
         
         // 单章节沿用原有提示词；多章节并发生成，再按大纲顺序输出。
         String outlineText = GsonUtils.toJson(outline.getSections());
+        String userDescription = state.value("userDescription").map(Object::toString).orElse("无");
         String extraPrompt = referenceSection(referenceSummary) + getStylePrompt(style);
         String taskId = state.value("taskId").map(Object::toString).orElse(null);
         Consumer<String> streamHandler = StreamHandlerContext.get(taskId);
-        String userDescription = state.value("userDescription").map(Object::toString).orElse("无");
         List<ArticleState.OutlineSection> sections = outline.getSections();
-        Flux<String> contentStream;
+        String content;
         if (sections != null && sections.size() > 1 && sections.stream().allMatch(java.util.Objects::nonNull)) {
-            contentStream = generateSections(mainTitle, subTitle, userDescription, outlineText, sections, extraPrompt);
+            content = generateSections(mainTitle, subTitle, userDescription, outlineText, sections,
+                    extraPrompt, streamHandler);
         } else {
             String prompt = PromptConstant.AGENT3_CONTENT_PROMPT
                     .replace("{mainTitle}", mainTitle)
                     .replace("{subTitle}", subTitle)
                     .replace("{outline}", outlineText)
+                    .replace("{userDescription}", userDescription)
                     + extraPrompt;
-            contentStream = streamText(prompt);
+            content = model.content(prompt, streamHandler);
         }
-        String content = callLlmWithStreaming(contentStream, streamHandler);
-        
+
         log.info("ContentGeneratorAgent 执行完成: 正文长度={}", content.length());
         StreamHandlerContext.send(taskId, SseMessageTypeEnum.AGENT3_COMPLETE.getValue());
         
         return Map.of(OUTPUT_CONTENT, content);
     }
 
-    private Flux<String> generateSections(String mainTitle, String subTitle, String userDescription, String outlineText,
-                                          List<ArticleState.OutlineSection> sections, String extraPrompt) {
-        List<Flux<String>> streams = IntStream.range(0, sections.size())
+    private String generateSections(String mainTitle, String subTitle, String userDescription, String outlineText,
+                                    List<ArticleState.OutlineSection> sections, String extraPrompt,
+                                    Consumer<String> streamHandler) {
+        List<Flux<SectionEvent>> streams = IntStream.range(0, sections.size())
                 .mapToObj(index -> {
                     String prompt = PromptConstant.AGENT3_SECTION_PROMPT
                             .replace("{mainTitle}", mainTitle)
@@ -116,51 +117,74 @@ public class ContentGeneratorAgent implements NodeAction {
                             .replace("{totalSections}", Integer.toString(sections.size()))
                             .replace("{section}", GsonUtils.toJson(sections.get(index)))
                             + extraPrompt;
-                    Flux<String> section = streamText(prompt)
-                            .switchIfEmpty(Flux.error(new IllegalStateException("章节 " + (index + 1) + " 生成内容为空")))
-                            .subscribeOn(Schedulers.boundedElastic());
-                    return index == 0 ? section : Flux.concat(Flux.just("\n\n"), section);
+                    return sectionStream(prompt).startWith(new SectionEvent(null, true, false));
                 })
                 .toList();
-        // mergeSequential 同时订阅多个章节，缓冲后续章节，确保流式内容和最终正文顺序一致。
+        StringBuilder content = new StringBuilder();
+        int[] sectionStart = {0};
+        boolean[] firstSection = {true};
         int concurrency = Math.max(1, Math.min(maxParallelSections, 8));
-        return Flux.mergeSequential(streams, concurrency, 32);
+        Flux.mergeSequential(streams, concurrency, 32).doOnNext(event -> {
+            if (event.start()) {
+                if (!firstSection[0]) {
+                    appendContent(content, "\n\n", streamHandler);
+                }
+                firstSection[0] = false;
+                sectionStart[0] = content.length();
+            } else if (event.retry()) {
+                // 重试只回退当前章节；前端清空预览后立即恢复已完成的章节。
+                content.setLength(sectionStart[0]);
+                if (streamHandler != null) {
+                    streamHandler.accept(SseMessageTypeEnum.AGENT_RETRY.getStreamingPrefix()
+                            + SseMessageTypeEnum.AGENT3_STREAMING.getValue());
+                    if (!content.isEmpty()) {
+                        streamHandler.accept(SseMessageTypeEnum.AGENT3_STREAMING.getStreamingPrefix() + content);
+                    }
+                }
+            } else {
+                appendContent(content, event.chunk(), streamHandler);
+            }
+        }).blockLast();
+        return content.toString();
     }
 
-    private Flux<String> streamText(String prompt) {
-        return Flux.defer(() -> chatModel.stream(new Prompt(new UserMessage(prompt))))
-                .<String>handle((response, sink) -> {
-                    String chunk = response.getResult().getOutput().getText();
-                    if (chunk != null && !chunk.isEmpty()) {
-                        sink.next(chunk);
+    private Flux<SectionEvent> sectionStream(String prompt) {
+        String prefix = SseMessageTypeEnum.AGENT3_STREAMING.getStreamingPrefix();
+        String retry = SseMessageTypeEnum.AGENT_RETRY.getStreamingPrefix()
+                + SseMessageTypeEnum.AGENT3_STREAMING.getValue();
+        return Flux.<SectionEvent>create(sink -> {
+            try {
+                model.content(prompt, message -> {
+                    if (sink.isCancelled()) {
+                        throw new CancellationException("章节生成已取消");
+                    }
+                    if (message.startsWith(prefix)) {
+                        sink.next(new SectionEvent(message.substring(prefix.length()), false, false));
+                    } else if (message.equals(retry)) {
+                        sink.next(new SectionEvent(null, false, true));
                     }
                 });
+                sink.complete();
+            } catch (RuntimeException e) {
+                sink.error(e);
+            }
+        }).subscribeOn(Schedulers.boundedElastic());
     }
+
+    private void appendContent(StringBuilder content, String chunk, Consumer<String> streamHandler) {
+        content.append(chunk);
+        if (streamHandler != null) {
+            streamHandler.accept(SseMessageTypeEnum.AGENT3_STREAMING.getStreamingPrefix() + chunk);
+        }
+    }
+
+    private record SectionEvent(String chunk, boolean start, boolean retry) {}
 
     private String referenceSection(String referenceSummary) {
         if (referenceSummary == null || referenceSummary.isBlank()) {
             return "";
         }
         return PromptConstant.REFERENCE_SUMMARY_SECTION.replace("{referenceSummary}", referenceSummary);
-    }
-
-    /**
-     * 调用 LLM（流式输出）
-     */
-    private String callLlmWithStreaming(Flux<String> streamResponse, Consumer<String> streamHandler) {
-        StringBuilder contentBuilder = new StringBuilder();
-
-        streamResponse
-                .doOnNext(chunk -> {
-                    contentBuilder.append(chunk);
-                    if (streamHandler != null) {
-                        streamHandler.accept(SseMessageTypeEnum.AGENT3_STREAMING.getStreamingPrefix() + chunk);
-                    }
-                })
-                .doOnError(error -> log.error("ContentGeneratorAgent 流式调用失败", error))
-                .blockLast();
-        
-        return contentBuilder.toString();
     }
 
     /**

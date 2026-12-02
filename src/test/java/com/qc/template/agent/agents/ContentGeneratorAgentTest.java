@@ -2,6 +2,7 @@ package com.qc.template.agent.agents;
 
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatModel;
 import com.alibaba.cloud.ai.graph.OverAllState;
+import com.qc.template.agent.AgentModel;
 import com.qc.template.agent.context.StreamHandlerContext;
 import com.qc.template.model.dto.article.ArticleState;
 import org.junit.jupiter.api.AfterEach;
@@ -175,6 +176,33 @@ class ContentGeneratorAgentTest {
     }
 
     @Test
+    void retriesOnlyTheFailedSectionAndRestoresTheEarlierPreview() throws Exception {
+        DashScopeChatModel model = mock(DashScopeChatModel.class);
+        AtomicInteger firstCalls = new AtomicInteger();
+        AtomicInteger secondCalls = new AtomicInteger();
+        when(model.stream(any(Prompt.class))).thenAnswer(invocation -> {
+            String prompt = invocation.<Prompt>getArgument(0).getContents();
+            if (prompt.contains("第 1 / 2")) {
+                firstCalls.incrementAndGet();
+                return Flux.just(response("第一章"));
+            }
+            return secondCalls.incrementAndGet() == 1
+                    ? Flux.concat(Flux.just(response("未完成的第二章")), Flux.error(new IllegalStateException("provider failed")))
+                    : Flux.just(response("第二章"));
+        });
+        List<String> events = Collections.synchronizedList(new ArrayList<>());
+        StreamHandlerContext.set(TASK_ID, events::add);
+
+        assertEquals("第一章\n\n第二章", agent(model).apply(state(2)).get("content"));
+
+        assertEquals(1, firstCalls.get());
+        assertEquals(2, secondCalls.get());
+        assertEquals(List.of("AGENT3_STREAMING:第一章", "AGENT3_STREAMING:\n\n", "AGENT3_STREAMING:未完成的第二章",
+                "AGENT_RETRY:AGENT3_STREAMING", "AGENT3_STREAMING:第一章\n\n", "AGENT3_STREAMING:第二章",
+                "AGENT3_COMPLETE"), events);
+    }
+
+    @Test
     void rejectsAnEmptySection() {
         DashScopeChatModel model = mock(DashScopeChatModel.class);
         when(model.stream(any(Prompt.class))).thenAnswer(invocation -> {
@@ -211,15 +239,7 @@ class ContentGeneratorAgentTest {
     }
 
     private ContentGeneratorAgent agent(DashScopeChatModel model) {
-        try {
-            var constructor = ContentGeneratorAgent.class.getDeclaredConstructors()[0];
-            Class<?> dependency = constructor.getParameterTypes()[0];
-            Object adapter = dependency.isInstance(model) ? model
-                    : dependency.getDeclaredConstructor(DashScopeChatModel.class).newInstance(model);
-            return (ContentGeneratorAgent) constructor.newInstance(adapter);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError("无法构造正文生成器", e);
-        }
+        return new ContentGeneratorAgent(new AgentModel(model));
     }
 
     private ChatResponse response(String text) {

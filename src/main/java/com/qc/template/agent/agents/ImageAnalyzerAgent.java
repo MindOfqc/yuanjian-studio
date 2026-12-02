@@ -1,11 +1,8 @@
 package com.qc.template.agent.agents;
 
-import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatModel;
+import com.qc.template.agent.AgentModel;
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
-import com.google.gson.reflect.TypeToken;
 import com.qc.template.constant.PromptConstant;
 import com.qc.template.annotation.AgentExecution;
 import com.qc.template.agent.context.StreamHandlerContext;
@@ -15,9 +12,6 @@ import com.qc.template.model.enums.SseMessageTypeEnum;
 import com.qc.template.utils.GsonUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -25,6 +19,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * 配图需求分析 Agent
@@ -37,7 +34,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ImageAnalyzerAgent implements NodeAction {
 
-    private final DashScopeChatModel chatModel;
+    private final AgentModel model;
 
     public static final String INPUT_MAIN_TITLE = "mainTitle";
     public static final String INPUT_CONTENT = "content";
@@ -66,56 +63,43 @@ public class ImageAnalyzerAgent implements NodeAction {
                 })
                 .orElse(null);
         
-        log.info("ImageAnalyzerAgent 开始执行: mainTitle={}, enabledMethods={}", mainTitle, enabledMethods);
-        StreamHandlerContext.send(state.value("taskId").map(Object::toString).orElse(null), SseMessageTypeEnum.AGENT4_START.getValue());
-        
-        // 构建可用配图方式说明
-        String availableMethods = buildAvailableMethodsDescription(enabledMethods);
-        // 构建各配图方式的详细使用指南（只包含允许的方式）
-        String methodUsageGuide = buildMethodUsageGuide(enabledMethods);
-        
-        // 构建 prompt
-        String prompt = PromptConstant.AGENT4_IMAGE_REQUIREMENTS_PROMPT
-                .replace("{mainTitle}", mainTitle)
-                .replace("{content}", content)
-                .replace("{availableMethods}", availableMethods)
-                .replace("{methodUsageGuide}", methodUsageGuide);
-        
-        // 调用 LLM
-        ChatResponse response = chatModel.call(new Prompt(new UserMessage(prompt)));
-        String responseContent = response.getResult().getOutput().getText();
-        
-        // 解析结果只需要包含 imageRequirements，正文占位符由后端插入，减少模型输出量。
-        ArticleState.Agent4Result agent4Result = GsonUtils.fromJson(
-                normalizeJsonResponse(responseContent),
-                ArticleState.Agent4Result.class
-        );
-        
-        List<ArticleState.ImageRequirement> imageRequirements = agent4Result.getImageRequirements() == null
-                ? new ArrayList<>()
-                : agent4Result.getImageRequirements();
-
-        // 验证并过滤配图需求
-        List<ArticleState.ImageRequirement> validatedRequirements = validateAndFilterImageRequirements(
-                imageRequirements,
-                enabledMethods
-        );
-        String contentWithPlaceholders = agent4Result.getContentWithPlaceholders();
-        if (contentWithPlaceholders == null || contentWithPlaceholders.isBlank()) {
-            contentWithPlaceholders = insertImagePlaceholders(content, validatedRequirements);
-        }
-        
-        log.info("ImageAnalyzerAgent 执行完成: 配图需求数量={}, 验证后数量={}, 已在正文中插入占位符", 
-                imageRequirements.size(), validatedRequirements.size());
-        StreamHandlerContext.send(state.value("taskId").map(Object::toString).orElse(null),
-                SseMessageTypeEnum.AGENT4_COMPLETE.getStreamingPrefix() + GsonUtils.toJson(validatedRequirements));
-        
-        // 返回结果：contentWithPlaceholders、content（更新为包含占位符）、imageRequirements
+        String taskId = state.value("taskId").map(Object::toString).orElse(null);
+        ArticleState.Agent4Result result = analyze(mainTitle, content, enabledMethods, StreamHandlerContext.get(taskId));
         return Map.of(
-                OUTPUT_CONTENT_WITH_PLACEHOLDERS, contentWithPlaceholders,
-                INPUT_CONTENT, contentWithPlaceholders,
-                OUTPUT_IMAGE_REQUIREMENTS, validatedRequirements
+                OUTPUT_CONTENT_WITH_PLACEHOLDERS, result.getContentWithPlaceholders(),
+                INPUT_CONTENT, result.getContentWithPlaceholders(),
+                OUTPUT_IMAGE_REQUIREMENTS, result.getImageRequirements()
         );
+    }
+
+    public ArticleState.Agent4Result analyze(String title, String content, List<String> enabledMethods,
+                                           Consumer<String> handler) {
+        if (handler != null) {
+            handler.accept(SseMessageTypeEnum.AGENT4_START.getValue());
+        }
+        String prompt = PromptConstant.AGENT4_IMAGE_REQUIREMENTS_PROMPT
+                .replace("{mainTitle}", title)
+                .replace("{availableMethods}", buildAvailableMethodsDescription(enabledMethods))
+                .replace("{methodUsageGuide}", buildMethodUsageGuide(enabledMethods))
+                .replace("{exampleImageSource}", enabledMethods == null || enabledMethods.isEmpty()
+                        ? ImageMethodEnum.PEXELS.getValue() : enabledMethods.getFirst())
+                .replace("{content}", content);
+        ArticleState.Agent4Result result;
+        try {
+            result = model.json("分析配图需求", prompt, ArticleState.Agent4Result.class,
+                    (ArticleState.Agent4Result plan) -> validatePlan(plan, enabledMethods));
+        } catch (AgentModel.GenerationException e) {
+            log.warn("配图规划未获得可用结果，将保留正文: {}", e.getMessage());
+            result = new ArticleState.Agent4Result();
+            result.setImageRequirements(List.of());
+        }
+        List<ArticleState.ImageRequirement> requirements = result.getImageRequirements();
+        result.setContentWithPlaceholders(insertImagePlaceholders(content, requirements));
+        if (handler != null) {
+            handler.accept(SseMessageTypeEnum.AGENT4_COMPLETE.getStreamingPrefix() + GsonUtils.toJson(requirements));
+        }
+        log.info("配图需求分析完成，图片数={}", requirements.size());
+        return result;
     }
 
     /**
@@ -222,34 +206,6 @@ public class ImageAnalyzerAgent implements NodeAction {
     }
 
     /**
-     * 兼容模型返回的 Markdown 代码块或被 JSON 字符串包裹的对象。
-     */
-    static String normalizeJsonResponse(String responseContent) {
-        String normalized = responseContent == null ? "" : responseContent.trim();
-        if (normalized.startsWith("```")) {
-            int contentStart = normalized.indexOf('\n');
-            int fenceEnd = normalized.lastIndexOf("```");
-            if (contentStart >= 0 && fenceEnd > contentStart) {
-                normalized = normalized.substring(contentStart + 1, fenceEnd).trim();
-            }
-        }
-
-        JsonElement element = JsonParser.parseString(normalized);
-        while (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
-            String nestedJson = element.getAsString().trim();
-            if (nestedJson.equals(normalized)) {
-                break;
-            }
-            normalized = nestedJson;
-            element = JsonParser.parseString(normalized);
-        }
-        if (!element.isJsonObject()) {
-            throw new IllegalArgumentException("配图需求分析结果不是有效的 JSON 对象");
-        }
-        return element.toString();
-    }
-
-    /**
      * 构建可用配图方式说明
      */
     private String buildAvailableMethodsDescription(List<String> enabledMethods) {
@@ -350,40 +306,30 @@ public class ImageAnalyzerAgent implements NodeAction {
         };
     }
 
-    /**
-     * 验证并过滤配图需求
-     */
-    private List<ArticleState.ImageRequirement> validateAndFilterImageRequirements(
-            List<ArticleState.ImageRequirement> requirements,
-            List<String> enabledMethods) {
-        
-        if (enabledMethods == null || enabledMethods.isEmpty()) {
-            return requirements;
+    private static boolean validatePlan(ArticleState.Agent4Result plan, List<String> enabledMethods) {
+        List<ArticleState.ImageRequirement> requirements = plan.getImageRequirements();
+        if (requirements == null) {
+            return false;
         }
-        
-        List<ArticleState.ImageRequirement> validatedRequirements = new ArrayList<>();
-        
-        for (ArticleState.ImageRequirement req : requirements) {
-            String imageSource = req.getImageSource();
-            
-            if (enabledMethods.contains(imageSource)) {
-                validatedRequirements.add(req);
-                log.debug("配图需求验证通过, position={}, imageSource={}", req.getPosition(), imageSource);
-            } else {
-                log.warn("配图需求不符合限制被过滤, position={}, imageSource={}, enabledMethods={}", 
-                        req.getPosition(), imageSource, enabledMethods);
-                
-                // 尝试替换为允许的方式
-                if (!enabledMethods.isEmpty()) {
-                    String fallbackSource = enabledMethods.get(0);
-                    req.setImageSource(fallbackSource);
-                    validatedRequirements.add(req);
-                    log.info("配图需求已替换为允许的方式, position={}, fallback={}", 
-                            req.getPosition(), fallbackSource);
-                }
+        Set<Integer> positions = new HashSet<>();
+        List<ArticleState.ImageRequirement> valid = new ArrayList<>();
+        for (ArticleState.ImageRequirement item : requirements) {
+            if (item == null || item.getPosition() == null || item.getPosition() < 1) {
+                continue;
+            }
+            ImageMethodEnum method = ImageMethodEnum.getByValue(item.getImageSource());
+            if (method == null || method.isFallback() || (enabledMethods != null && !enabledMethods.isEmpty()
+                    && !enabledMethods.contains(item.getImageSource()))) {
+                continue;
+            }
+            if (positions.add(item.getPosition())) {
+                valid.add(item);
             }
         }
-        
-        return validatedRequirements;
+        if (!requirements.isEmpty() && valid.isEmpty()) {
+            return false;
+        }
+        plan.setImageRequirements(valid);
+        return true;
     }
 }

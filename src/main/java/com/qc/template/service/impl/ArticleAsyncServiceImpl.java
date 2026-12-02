@@ -217,6 +217,8 @@ public class ArticleAsyncServiceImpl implements ArticleAsyncService {
             state.setStyle(article.getStyle());
             state.setReferenceSummary(article.getReferenceSummary());
             
+            state.setUserDescription(article.getUserDescription());
+
             // 从数据库获取允许的配图方式
             List<String> enabledMethods = null;
             if (article.getEnabledImageMethods() != null) {
@@ -303,6 +305,8 @@ public class ArticleAsyncServiceImpl implements ArticleAsyncService {
         String streamingPrefix1 = SseMessageTypeEnum.AGENT1_STREAMING.getStreamingPrefix();
         String streamingPrefix2 = SseMessageTypeEnum.AGENT2_STREAMING.getStreamingPrefix();
         String streamingPrefix3 = SseMessageTypeEnum.AGENT3_STREAMING.getStreamingPrefix();
+        String retryPrefix = SseMessageTypeEnum.AGENT_RETRY.getStreamingPrefix();
+        String reviewCompletePrefix = SseMessageTypeEnum.REVIEW_COMPLETE.getStreamingPrefix();
         String imageCompletePrefix = SseMessageTypeEnum.IMAGE_COMPLETE.getStreamingPrefix();
         String imageStartPrefix = SseMessageTypeEnum.IMAGE_START.getStreamingPrefix();
         String imageFailedPrefix = SseMessageTypeEnum.IMAGE_FAILED.getStreamingPrefix();
@@ -322,6 +326,17 @@ public class ArticleAsyncServiceImpl implements ArticleAsyncService {
         
         if (message.startsWith(streamingPrefix3)) {
             return buildStreamingData(SseMessageTypeEnum.AGENT3_STREAMING, message.substring(streamingPrefix3.length()));
+        }
+
+        if (message.startsWith(retryPrefix)) {
+            return Map.of("type", SseMessageTypeEnum.AGENT_RETRY.getValue(), "stage", message.substring(retryPrefix.length()));
+        }
+
+        if (message.startsWith(reviewCompletePrefix)) {
+            Map<String, Object> data = new HashMap<>();
+            data.put("type", SseMessageTypeEnum.REVIEW_COMPLETE.getValue());
+            data.putAll(GsonUtils.fromJson(message.substring(reviewCompletePrefix.length()), Map.class));
+            return data;
         }
         
         if (message.startsWith(imageCompletePrefix)) {
@@ -415,6 +430,9 @@ public class ArticleAsyncServiceImpl implements ArticleAsyncService {
             data.put("outline", state.getOutline().getSections());
         } else if (SseMessageTypeEnum.AGENT3_COMPLETE.getValue().equals(message)) {
             data.put("type", SseMessageTypeEnum.AGENT3_COMPLETE.getValue());
+        } else if (SseMessageTypeEnum.REVIEW_START.getValue().equals(message)
+                || SseMessageTypeEnum.REVIEW_SKIPPED.getValue().equals(message)) {
+            data.put("type", message);
         } else if (SseMessageTypeEnum.AGENT4_START.getValue().equals(message)) {
             data.put("type", SseMessageTypeEnum.AGENT4_START.getValue());
         } else if (SseMessageTypeEnum.AGENT4_COMPLETE.getValue().equals(message)) {

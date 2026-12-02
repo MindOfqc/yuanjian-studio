@@ -1595,6 +1595,7 @@ const getAgentDisplayName = (agentName: string) => {
     agent1_generate_titles: '生成标题',
     agent2_generate_outline: '生成大纲',
     agent3_generate_content: '生成正文',
+    reviewer_review_content: '审核正文',
     agent4_analyze_image_requirements: '分析配图需求',
     agent5_generate_images: '生成配图',
     agent6_merge_content: '图文合成',
@@ -1602,6 +1603,17 @@ const getAgentDisplayName = (agentName: string) => {
   }
   return nameMap[agentName] || agentName
 }
+
+const retryStageNames: Record<string, string> = {
+  AGENT1_STREAMING: '标题',
+  AGENT2_STREAMING: '大纲',
+  AGENT3_STREAMING: '正文',
+}
+
+const getRetryMessage = (stage: unknown) => `正在重新生成${retryStageNames[String(stage)] || '内容'}`
+
+const getReviewMessage = (count: unknown) =>
+  Number(count) > 0 ? `正文审核完成，已优化 ${Number(count)} 个章节` : '正文审核通过'
 
 const getHistoryLogMessage = (
   log: API.AgentLog,
@@ -1621,6 +1633,10 @@ const getHistoryLogMessage = (
       if (type === 'TITLES_GENERATED') return `生成了 ${Array.isArray(data.titleOptions) ? data.titleOptions.length : 0} 个标题方案`
       if (type === 'OUTLINE_GENERATED') return '大纲生成完成，等待确认'
       if (type === 'AGENT3_COMPLETE') return '正文生成完成'
+      if (type === 'AGENT_RETRY') return getRetryMessage(data.stage)
+      if (type === 'REVIEW_START') return '开始审核正文'
+      if (type === 'REVIEW_COMPLETE') return getReviewMessage(data.revisedSections)
+      if (type === 'REVIEW_SKIPPED') return '正文审核暂不可用，已保留原稿'
       if (type === 'AGENT4_START') return '开始分析配图需求与插入位置'
       if (type === 'AGENT4_COMPLETE') {
         return `配图需求分析完成，共 ${Array.isArray(data.imageRequirements) ? data.imageRequirements.length : 0} 张`
@@ -1668,6 +1684,7 @@ const getHistoryLogMessage = (
     agent1_generate_titles: '标题方案生成完成',
     agent2_generate_outline: '大纲生成完成，等待确认',
     agent3_generate_content: '正文生成完成',
+    reviewer_review_content: '正文审核完成',
     agent4_analyze_image_requirements: '配图需求分析完成',
     agent5_generate_images: '所有配图生成完成',
     agent6_merge_content: '图文合成完成',
@@ -1720,6 +1737,7 @@ const getCanonicalHistoryLogs = (logs: API.AgentLog[]) => {
 
   return filteredLogs
     .filter((log) => {
+      if (log.agentName === 'reviewer_review_content' && eventTypes.has('REVIEW_START')) return false
       // 阶段 4/5 的阶段日志与 SSE 事件表达同一事实，保留带数量或结果的事件日志。
       if (
         log.agentName === 'agent4_analyze_image_requirements' &&
@@ -1842,8 +1860,11 @@ const getExecutionProgress = () => {
   if (hasAgent('agent4_analyze_image_requirements')) {
     return { step: 3, statusText: '正在分析配图需求', totalImages: analyzedImageCount }
   }
-  if (hasAgent('agent3_generate_content')) {
-    return { step: 3, statusText: '正文生成完成，正在准备分析配图', totalImages: analyzedImageCount }
+  if (hasAgent('reviewer_review_content') || logs.some((log) => getExecutionEventType(log) === 'REVIEW_START')) {
+    return { step: 2, statusText: '正在审核正文', totalImages: analyzedImageCount }
+  }
+  if (hasSuccessfulAgent('agent3_generate_content')) {
+    return { step: 2, statusText: '正在准备审核正文', totalImages: analyzedImageCount }
   }
   return { step: 2, statusText: '正在撰写正文', totalImages: analyzedImageCount }
 }
@@ -2242,6 +2263,22 @@ const formatLogTime = (timestamp: number) => {
 // 处理 SSE 消息
 const handleSSEMessage = (msg: SSEMessage) => {
   switch (msg.type) {
+    case 'AGENT_RETRY':
+      if (msg.stage === 'AGENT1_STREAMING') {
+        titleStreamingRaw.value = ''
+        flushTitleStreamingPreview()
+      } else if (msg.stage === 'AGENT2_STREAMING') {
+        outlineRaw.value = ''
+        flushOutlinePreview()
+      } else if (msg.stage === 'AGENT3_STREAMING') {
+        article.value.content = ''
+        pendingStreamingMarkdown = ''
+        flushStreamingMarkdown()
+      }
+      currentStepStatusText.value = getRetryMessage(msg.stage)
+      addLog(currentStepStatusText.value, 'info')
+      break
+
     case 'AGENT1_STREAMING':
       currentPhase.value = 'TITLE_GENERATING'
       currentStep.value = 0
@@ -2309,13 +2346,32 @@ const handleSSEMessage = (msg: SSEMessage) => {
       break
 
     case 'AGENT3_COMPLETE':
-      // 正文完成，进入配图分析步骤
       isStreaming.value = false
       flushStreamingMarkdown()
-      currentStep.value = 3
+      currentStep.value = 2
       currentStepStatus.value = 'working'
-      currentStepStatusText.value = '正在准备分析配图'
+      currentStepStatusText.value = '正在准备审核正文'
       addLog('正文生成完成', 'success')
+      break
+
+    case 'REVIEW_START':
+      currentStepStatusText.value = '正在审核正文'
+      addLog('开始审核正文', 'info')
+      break
+
+    case 'REVIEW_COMPLETE':
+      if (msg.content) {
+        article.value.content = msg.content
+        pendingStreamingMarkdown = getArticleBodyContent(msg.content, article.value.images,
+          article.value.mainTitle, article.value.subTitle)
+        flushStreamingMarkdown()
+      }
+      currentStepStatusText.value = getReviewMessage(msg.revisedSections)
+      addLog(currentStepStatusText.value, 'success')
+      break
+
+    case 'REVIEW_SKIPPED':
+      addLog('正文审核暂不可用，已保留原稿', 'info')
       break
 
     case 'AGENT4_START':

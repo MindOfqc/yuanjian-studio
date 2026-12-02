@@ -343,6 +343,7 @@ const agentDisplayNames: Record<string, string> = {
     'agent1_generate_titles': '生成标题',
     'agent2_generate_outline': '生成大纲',
     'agent3_generate_content': '生成正文',
+    'reviewer_review_content': '审核正文',
     'agent4_analyze_image_requirements': '分析配图需求',
     'agent5_generate_images': '生成配图',
     'agent6_merge_content': '图文合成',

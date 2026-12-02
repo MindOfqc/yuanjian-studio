@@ -1,27 +1,19 @@
 package com.qc.template.agent.agents;
 
-import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatModel;
+import com.qc.template.agent.AgentModel;
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
-import com.google.gson.reflect.TypeToken;
 import com.qc.template.constant.PromptConstant;
 import com.qc.template.annotation.AgentExecution;
 import com.qc.template.agent.context.StreamHandlerContext;
 import com.qc.template.model.dto.article.ArticleState;
 import com.qc.template.model.enums.ArticleStyleEnum;
-import com.qc.template.model.enums.SseMessageTypeEnum;
-import com.qc.template.utils.GsonUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.stereotype.Component;
-import reactor.core.publisher.Flux;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
 /**
  * 标题生成 Agent
@@ -34,7 +26,7 @@ import java.util.function.Consumer;
 @RequiredArgsConstructor
 public class TitleGeneratorAgent implements NodeAction {
 
-    private final DashScopeChatModel chatModel;
+    private final AgentModel model;
 
     public static final String INPUT_TOPIC = "topic";
     public static final String INPUT_STYLE = "style";
@@ -63,40 +55,12 @@ public class TitleGeneratorAgent implements NodeAction {
                 + referenceSection(referenceSummary)
                 + getStylePrompt(style);
         
-        Consumer<String> streamHandler = StreamHandlerContext.get();
-        String content = callLlmWithStreaming(prompt, streamHandler);
-        
-        // 解析结果
-        List<ArticleState.TitleOption> titleOptions = GsonUtils.fromJson(
-                content,
-                new TypeToken<List<ArticleState.TitleOption>>(){}
-        );
-        
+        String taskId = state.value("taskId").map(Object::toString).orElse(null);
+        List<ArticleState.TitleOption> titleOptions = model.titles(prompt, StreamHandlerContext.get(taskId));
+
         log.info("TitleGeneratorAgent 执行完成: 生成了 {} 个标题方案", titleOptions.size());
         
         return Map.of(OUTPUT_TITLE_OPTIONS, titleOptions);
-    }
-
-    private String callLlmWithStreaming(String prompt, Consumer<String> streamHandler) {
-        StringBuilder contentBuilder = new StringBuilder();
-        Flux<ChatResponse> streamResponse = chatModel.stream(new Prompt(new UserMessage(prompt)));
-
-        streamResponse
-                .doOnNext(response -> {
-                    String chunk = response.getResult().getOutput().getText();
-                    if (chunk != null && !chunk.isEmpty()) {
-                        contentBuilder.append(chunk);
-                        if (streamHandler != null) {
-                            streamHandler.accept(
-                                    SseMessageTypeEnum.AGENT1_STREAMING.getStreamingPrefix() + chunk
-                            );
-                        }
-                    }
-                })
-                .doOnError(error -> log.error("TitleGeneratorAgent 流式调用失败", error))
-                .blockLast();
-
-        return contentBuilder.toString();
     }
 
     private String referenceSection(String referenceSummary) {

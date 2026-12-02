@@ -43,6 +43,8 @@ public class ArticleAgentOrchestrator {
 
     private final ContentGeneratorAgent contentGeneratorAgent;
 
+    private final ContentReviewerAgent contentReviewerAgent;
+
     private final ImageAnalyzerAgent imageAnalyzerAgent;
 
     private final ParallelImageGenerator parallelImageGenerator;
@@ -310,7 +312,7 @@ public class ArticleAgentOrchestrator {
     }
 
     /**
-     * 构建阶段3图：正文生成 -> 配图需求分析 -> 按需求生成配图 -> 图文合成
+     * 构建阶段3图：正文生成 -> 正文审核 -> 配图需求分析 -> 按需求生成配图 -> 图文合成
      */
     private StateGraph buildPhase3Graph() throws GraphStateException {
         KeyStrategyFactory keyStrategyFactory = createKeyStrategyFactory();
@@ -318,6 +320,7 @@ public class ArticleAgentOrchestrator {
         return new StateGraph(keyStrategyFactory)
                 // 节点定义
                 .addNode("content_generator", node_async(contentGeneratorAgent))
+                .addNode("content_reviewer", node_async(contentReviewerAgent))
                 .addNode("image_analyzer", node_async(imageAnalyzerAgent))
                 .addNode("parallel_image_generator", node_async(parallelImageGenerator))
                 .addNode("skip_images", node_async(state -> {
@@ -328,7 +331,8 @@ public class ArticleAgentOrchestrator {
                 .addNode("content_merger", node_async(contentMergerAgent))
                 // 没有配图需求时跳过并行生成，但仍返回空列表并完成图文合成。
                 .addEdge(START, "content_generator")
-                .addEdge("content_generator", "image_analyzer")
+                .addEdge("content_generator", "content_reviewer")
+                .addEdge("content_reviewer", "image_analyzer")
                 .addConditionalEdges("image_analyzer", edge_async(state ->
                                 state.value(KEY_IMAGE_REQUIREMENTS)
                                         .filter(value -> value instanceof List<?> list && !list.isEmpty())
