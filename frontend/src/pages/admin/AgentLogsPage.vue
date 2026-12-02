@@ -39,7 +39,7 @@ import { message } from 'ant-design-vue'
 import WorkspacePageHeader from '@/components/WorkspacePageHeader.vue'
 import request from '@/request'
 
-type LogRow = { id: number; taskId: string; agentName: string; status: string; createTime: string; durationMs: number | null; errorMessage: string | null }
+type LogRow = { id: string | number; taskId: string; agentName: string; status: string; createTime: string; durationMs: number | null; errorMessage: string | null }
 const rows = ref<LogRow[]>([])
 const loading = ref(false)
 const range = ref<[Dayjs, Dayjs] | null>(null)
@@ -59,12 +59,12 @@ const columns = [
 async function load() {
   loading.value = true
   try {
-    const response = await request.get<{ data: { records: LogRow[]; totalRow: number } }>('/admin/agent-logs', {
+    const response = await request.get<{ data: { records: LogRow[]; totalRow: string | number } }>('/admin/agent-logs', {
       params: { page: pagination.value.current, pageSize: pagination.value.pageSize, status: status.value || undefined,
         startTime: range.value?.[0].format('YYYY-MM-DDTHH:mm:ss'), endTime: range.value?.[1].format('YYYY-MM-DDTHH:mm:ss') },
     })
     rows.value = response.data.data.records
-    pagination.value.total = response.data.data.totalRow
+    pagination.value.total = Number(response.data.data.totalRow)
   } catch (error) {
     message.error(error instanceof Error ? error.message : '查询日志失败')
   } finally { loading.value = false }
