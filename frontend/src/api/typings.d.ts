@@ -410,6 +410,8 @@ declare namespace API {
   type UserLoginRequest = {
     userAccount?: string
     userPassword?: string
+    captchaId: string
+    captchaCode: string
   }
 
   type UserQueryRequest = {
@@ -431,6 +433,8 @@ declare namespace API {
     userName?: string
     userEmail?: string
     verificationCode?: string
+    captchaId: string
+    captchaCode: string
   }
 
   type UserUpdateRequest = {

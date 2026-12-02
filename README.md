@@ -178,6 +178,8 @@ docker compose down
 
 首次初始化数据库由 MySQL 容器执行 `sql/` 中挂载的脚本。已有数据卷的环境不会因为普通重启重复初始化；执行 `docker compose down -v` 会删除数据库和 Redis 数据卷，请谨慎操作。
 
+已有数据库升级登录功能时，先在应用使用的数据库执行 `sql/add_user_login_log.sql`。成功登录会在 `user_login_log` 中记录时间、请求 IP 和 User-Agent。反向代理部署可设置 `SERVER_FORWARD_HEADERS_STRATEGY=native`，并用 `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES` 指定受信任代理的 IP 正则。代理应覆盖或正确追加 `X-Forwarded-For`。默认记录与后端直接建立连接的地址。
+
 ## 环境变量
 
 完整配置项和默认值请以 `.env.example`、`docker-compose.yml` 以及 `application-local.yml.example` 为准。主要配置包括：

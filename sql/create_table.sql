@@ -30,6 +30,15 @@ create table if not exists user
     INDEX idx_userName (userName)
 ) comment '用户' collate = utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS user_login_log (
+    id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+    userId     BIGINT NOT NULL,
+    loginTime  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    ipAddress  VARCHAR(45) NOT NULL,
+    userAgent  VARCHAR(512) NULL,
+    INDEX idx_user_login_time (userId, loginTime)
+) COMMENT '用户成功登录记录' COLLATE = utf8mb4_unicode_ci;
+
 create table if not exists article
 (
     id                  bigint auto_increment comment 'id' primary key,

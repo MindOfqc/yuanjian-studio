@@ -21,4 +21,8 @@ public class UserLoginRequest implements Serializable {
      * 密码
      */
     private String userPassword;
+
+    private String captchaId;
+
+    private String captchaCode;
 }

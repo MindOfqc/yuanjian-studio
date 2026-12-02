@@ -27,7 +27,13 @@
               <template #prefix><LockOutlined /></template>
             </a-input-password>
           </a-form-item>
-          <a-button type="primary" html-type="submit" size="large" block class="submit-button" :loading="isSubmitting">
+          <GraphicCaptcha
+            ref="captcha"
+            v-model:code="formState.captchaCode"
+            v-model:challenge-id="formState.captchaId"
+            :disabled="isSubmitting"
+          />
+          <a-button type="primary" html-type="submit" size="large" block class="submit-button" :loading="isSubmitting" :disabled="!formState.captchaId">
             进入创作空间 <ArrowRightOutlined />
           </a-button>
         </a-form>
@@ -48,8 +54,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icons-vue'
 import { userLogin } from '@/api/userController'
 import { useLoginUserStore } from '@/stores/loginUser'
+import GraphicCaptcha from '@/components/GraphicCaptcha.vue'
 
-const formState = reactive<API.UserLoginRequest>({ userAccount: '', userPassword: '' })
+const captcha = ref<InstanceType<typeof GraphicCaptcha>>()
+const formState = reactive<API.UserLoginRequest>({ userAccount: '', userPassword: '', captchaId: '', captchaCode: '' })
 const router = useRouter()
 const route = useRoute()
 const loginUserStore = useLoginUserStore()
@@ -67,20 +75,21 @@ const resolveRedirect = (): string => {
 const handleSubmit = async (values: API.UserLoginRequest) => {
   isSubmitting.value = true
   try {
-    const res = await userLogin(values)
+    const res = await userLogin({ ...values, captchaId: formState.captchaId })
     if (res.data.code === 0 && res.data.data) {
       await loginUserStore.fetchLoginUser()
       message.success('登录成功')
       await router.replace(resolveRedirect())
+      return
     } else {
       message.error(`登录失败，${res.data.message}`)
     }
   } catch (error) {
-    console.error('登录请求失败:', error)
-    message.error('登录服务暂时不可用，请稍后重试')
+    message.error(error instanceof Error ? error.message : '登录服务暂时不可用，请稍后重试')
   } finally {
     isSubmitting.value = false
   }
+  void captcha.value?.refresh()
 }
 </script>
 

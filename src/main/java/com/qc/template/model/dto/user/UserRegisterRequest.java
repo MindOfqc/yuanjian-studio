@@ -32,4 +32,8 @@ public class UserRegisterRequest implements Serializable {
     private String userEmail;
 
     private String verificationCode;
+
+    private String captchaId;
+
+    private String captchaCode;
 }

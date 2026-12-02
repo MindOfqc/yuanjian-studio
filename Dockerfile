@@ -25,7 +25,7 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 # 安装必要工具（用于健康检查）
-RUN apk add --no-cache curl
+RUN apk add --no-cache curl fontconfig ttf-dejavu
 
 # 从构建阶段复制 JAR 包
 COPY --from=build /app/target/*.jar app.jar

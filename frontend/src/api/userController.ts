@@ -99,6 +99,12 @@ export async function listUserVoByPage(
   })
 }
 
+export async function getCaptcha() {
+  return request<{ code?: number; data?: { id: string; image: string }; message?: string }>(
+    '/user/captcha', { method: 'GET' },
+  )
+}
+
 /** 此处后端没有提供注释 POST /user/login */
 export async function userLogin(body: API.UserLoginRequest, options?: { [key: string]: any }) {
   return request<API.BaseResponseLoginUserVO>('/user/login', {

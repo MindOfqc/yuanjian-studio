@@ -40,7 +40,13 @@
           <a-form-item name="checkPassword" :rules="[{ required: true, message: '请确认密码' }, { min: 8, message: '密码不能少于 8 位' }, { validator: validateCheckPassword }]">
             <a-input-password v-model:value="formState.checkPassword" size="large" placeholder="确认密码" class="form-input"><template #prefix><SafetyOutlined /></template></a-input-password>
           </a-form-item>
-          <a-button type="primary" html-type="submit" size="large" block class="submit-button" :loading="isSubmitting">
+          <GraphicCaptcha
+            ref="captcha"
+            v-model:code="formState.captchaCode"
+            v-model:challenge-id="formState.captchaId"
+            :disabled="isSubmitting"
+          />
+          <a-button type="primary" html-type="submit" size="large" block class="submit-button" :loading="isSubmitting" :disabled="!formState.captchaId">
             进入我的创作空间 <ArrowRightOutlined />
           </a-button>
         </a-form>
@@ -57,17 +63,19 @@ import { message } from 'ant-design-vue'
 import { useRouter } from 'vue-router'
 import { ArrowRightOutlined, LockOutlined, MailOutlined, SafetyOutlined, UserOutlined } from '@ant-design/icons-vue'
 import { sendRegistrationEmailCode, userRegister } from '@/api/userController'
+import GraphicCaptcha from '@/components/GraphicCaptcha.vue'
 
 const router = useRouter()
 const isSubmitting = ref(false)
 const isSendingCode = ref(false)
 const countdown = ref(0)
+const captcha = ref<InstanceType<typeof GraphicCaptcha>>()
 let countdownTimer: number | undefined
 
 onBeforeUnmount(() => {
   if (countdownTimer) window.clearInterval(countdownTimer)
 })
-const formState = reactive<API.UserRegisterRequest>({ userAccount: '', userPassword: '', checkPassword: '', userName: '', userEmail: '', verificationCode: '' })
+const formState = reactive<API.UserRegisterRequest>({ userAccount: '', userPassword: '', checkPassword: '', userName: '', userEmail: '', verificationCode: '', captchaId: '', captchaCode: '' })
 
 const validateCheckPassword = (_rule: unknown, value: string, callback: (error?: Error) => void) => {
   if (value && value !== formState.userPassword) callback(new Error('两次输入密码不一致'))
@@ -108,19 +116,20 @@ const sendCode = async () => {
 const handleSubmit = async (values: API.UserRegisterRequest) => {
   isSubmitting.value = true
   try {
-    const res = await userRegister(values)
+    const res = await userRegister({ ...values, captchaId: formState.captchaId })
     if (res.data.code === 0) {
       message.success('注册成功')
       await router.replace('/user/login')
+      return
     } else {
       message.error(`注册失败，${res.data.message}`)
     }
   } catch (error) {
-    console.error('注册请求失败:', error)
-    message.error('注册服务暂时不可用，请稍后重试')
+    message.error(error instanceof Error ? error.message : '注册服务暂时不可用，请稍后重试')
   } finally {
     isSubmitting.value = false
   }
+  void captcha.value?.refresh()
 }
 </script>
 

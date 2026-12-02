@@ -80,6 +80,8 @@ services:
     environment:
       # Spring 配置
       SPRING_PROFILES_ACTIVE: prod
+      SERVER_FORWARD_HEADERS_STRATEGY: ${SERVER_FORWARD_HEADERS_STRATEGY:-none}
+      SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES: ${SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES:-127[.]0[.]0[.]1|::1}
       TZ: ${TZ:-Asia/Shanghai}
       
       # 数据库配置

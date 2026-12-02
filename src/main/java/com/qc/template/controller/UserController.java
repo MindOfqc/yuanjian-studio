@@ -13,10 +13,13 @@ import com.qc.template.constant.UserConstant;
 import com.qc.template.exception.BusinessException;
 import com.qc.template.exception.ErrorCode;
 import com.qc.template.exception.ThrowUtils;
+import com.qc.template.manager.CaptchaManager;
 import com.qc.template.model.dto.user.*;
+import com.qc.template.model.vo.CaptchaVO;
 import com.qc.template.model.vo.LoginUserVO;
 import com.qc.template.model.vo.UserVO;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,6 +30,7 @@ import com.qc.template.service.UserService;
 import com.qc.template.service.RegistrationEmailVerificationService;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -48,6 +52,14 @@ public class UserController {
 
     private final CosService cosService;
 
+    private final CaptchaManager captchaManager;
+
+    @GetMapping("/captcha")
+    public BaseResponse<CaptchaVO> getCaptcha(HttpServletRequest request, HttpServletResponse response) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        return ResultUtils.success(captchaManager.issue(request));
+    }
+
     /**
      * 用户注册
      *
@@ -55,11 +67,9 @@ public class UserController {
      * @return 注册结果
      */
     @PostMapping("/register")
-    public BaseResponse<Long> userRegister(@RequestBody UserRegisterRequest userRegisterRequest) {
+    public BaseResponse<Long> userRegister(@RequestBody UserRegisterRequest userRegisterRequest, HttpServletRequest request) {
         ThrowUtils.throwIf(userRegisterRequest == null, ErrorCode.PARAMS_ERROR);
-        String userAccount = userRegisterRequest.getUserAccount();
-        String userPassword = userRegisterRequest.getUserPassword();
-        String checkPassword = userRegisterRequest.getCheckPassword();
+        captchaManager.verify(request, userRegisterRequest.getCaptchaId(), userRegisterRequest.getCaptchaCode());
         long result = userService.userRegister(userRegisterRequest);
         return ResultUtils.success(result);
     }
@@ -114,6 +124,7 @@ public class UserController {
     @PostMapping("/login")
     public BaseResponse<LoginUserVO> userLogin(@RequestBody UserLoginRequest userLoginRequest, HttpServletRequest request) {
         ThrowUtils.throwIf(userLoginRequest == null, ErrorCode.PARAMS_ERROR);
+        captchaManager.verify(request, userLoginRequest.getCaptchaId(), userLoginRequest.getCaptchaCode());
         String userAccount = userLoginRequest.getUserAccount();
         String userPassword = userLoginRequest.getUserPassword();
         LoginUserVO loginUserVO = userService.userLogin(userAccount, userPassword, request);

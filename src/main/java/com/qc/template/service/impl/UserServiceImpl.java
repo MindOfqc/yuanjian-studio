@@ -13,12 +13,16 @@ import com.qc.template.model.dto.user.UserProfileUpdateRequest;
 import com.qc.template.model.dto.user.UserRegisterRequest;
 import com.qc.template.model.entity.User;
 import com.qc.template.mapper.UserMapper;
+import com.qc.template.mapper.UserLoginLogMapper;
 import com.qc.template.model.enums.UserRoleEnum;
 import com.qc.template.model.vo.LoginUserVO;
 import com.qc.template.model.vo.UserVO;
 import com.qc.template.service.UserService;
 import com.qc.template.service.UserProfileValidator;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.DigestUtils;
@@ -37,7 +41,10 @@ import static com.qc.template.constant.UserConstant.USER_LOGIN_STATE;
  * @author <a href="https://codefather.cn">编程导航学习网</a>
  */
 @Service
+@RequiredArgsConstructor
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
+
+    private final UserLoginLogMapper userLoginLogMapper;
 
     @Override
     @Transactional
@@ -156,8 +163,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (user == null) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户不存在或密码错误");
         }
-        // 4. Record the logged-in user in the session.
-        request.getSession().setAttribute(USER_LOGIN_STATE, user);
+        String userAgent = request.getHeader(HttpHeaders.USER_AGENT);
+        userLoginLogMapper.insertLogin(user.getId(), request.getRemoteAddr(), StrUtil.subPre(userAgent, 512));
+        HttpSession session = request.getSession();
+        request.changeSessionId();
+        session.setAttribute(USER_LOGIN_STATE, user);
         // 5. Return the sanitized user information.
         return this.getLoginUserVO(user);
     }
