@@ -1073,6 +1073,7 @@ import {
 } from '@/api/articleController'
 import { getHotTopics } from '@/api/hotTopicController'
 import { connectSSE, closeSSE, type SSEConnection, type SSEMessage } from '@/utils/sse'
+import { appendStreamingText } from '@/utils/streaming-text'
 import { exportAsMarkdown, mergeArticleImages } from '@/utils/article'
 import {
   isAdmin as checkIsAdmin,
@@ -2006,7 +2007,7 @@ const mergeStreamingText = (current: string, incoming: unknown) => {
 
 const appendStreamingContent = (chunk: unknown) => {
   const currentContent = article.value.content || ''
-  const mergedContent = mergeStreamingText(currentContent, chunk)
+  const mergedContent = appendStreamingText(currentContent, chunk)
   if (mergedContent === currentContent) return
   article.value.content = mergedContent
   scheduleStreamingMarkdown(
