@@ -6,6 +6,8 @@ import com.qc.template.model.enums.ImageMethodEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.qc.template.service.impl.ImageCacheService;
 
 import jakarta.annotation.PostConstruct;
 import java.util.EnumMap;
@@ -32,6 +34,9 @@ public class ImageServiceStrategy {
     private final List<ImageSearchService> imageSearchServices;
 
     private final CosService cosService;
+
+    @Autowired
+    private ImageCacheService imageCacheService;
 
     /**
      * 图片服务映射：ImageMethodEnum -> ImageSearchService
@@ -65,6 +70,12 @@ public class ImageServiceStrategy {
         ImageSearchService service = resolveService(method);
         ImageMethodEnum resolvedMethod = service != null ? service.getMethod() : method;
         
+        String cacheKey = imageCacheService != null ? imageCacheService.key(resolvedMethod, request) : null;
+        String cachedUrl = imageCacheService != null ? imageCacheService.get(cacheKey) : null;
+        if (cachedUrl != null) {
+            return new ImageResult(cachedUrl, resolvedMethod);
+        }
+
         if (service == null || !service.isAvailable()) {
             log.warn("图片服务不可用: {}, 尝试降级", method);
             if (method.isAiGenerated()) {
@@ -90,6 +101,9 @@ public class ImageServiceStrategy {
             String cosUrl = cosService.uploadImageData(imageData, folder);
             
             if (cosUrl != null && !cosUrl.isEmpty()) {
+                if (imageCacheService != null) {
+                    imageCacheService.put(cacheKey, cosUrl);
+                }
                 log.info("图片获取并上传成功: method={}, cosUrl={}", resolvedMethod, cosUrl);
                 return new ImageResult(cosUrl, resolvedMethod);
             } else {

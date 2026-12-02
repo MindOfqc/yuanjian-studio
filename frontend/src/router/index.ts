@@ -56,6 +56,12 @@ const router = createRouter({
       component: () => import('@/pages/admin/StatisticsPage.vue'),
     },
     {
+      path: '/payment/records',
+      meta: { requiresAuth: true },
+      name: '支付记录',
+      component: () => import('@/pages/user/PaymentRecordsPage.vue'),
+    },
+    {
       path: '/vip',
       name: '会员购买',
       component: () => import('@/pages/VipPage.vue'),

@@ -63,7 +63,7 @@
 
           <div class="security-notice">
             <SafetyOutlined />
-            <span>Stripe 安全托管 · 支持 7 天内退款</span>
+            <span>Stripe 安全托管 · 可在结账页输入优惠码</span>
           </div>
           <div class="checkout-steps" aria-label="支付流程">
             <div class="checkout-step"><span>1</span><p>点击升级</p></div>

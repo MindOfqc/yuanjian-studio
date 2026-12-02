@@ -54,6 +54,9 @@
                   <UserOutlined />
                   <span>个人资料</span>
                 </a-menu-item>
+                <a-menu-item key="payment-records" class="dropdown-item" @click="router.push('/payment/records')">
+                  <span>支付记录</span>
+                </a-menu-item>
                 <a-menu-item @click="doLogout" class="dropdown-item">
                   <LogoutOutlined />
                   <span>退出登录</span>

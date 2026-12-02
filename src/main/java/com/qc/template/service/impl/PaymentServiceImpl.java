@@ -20,7 +20,6 @@ import com.qc.template.model.enums.PaymentStatusEnum;
 import com.qc.template.model.enums.ProductTypeEnum;
 import com.qc.template.service.PaymentService;
 import lombok.RequiredArgsConstructor;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -68,8 +67,11 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void handlePaymentSuccess(Session session) {
+        if (!"paid".equals(session.getPaymentStatus()) && !"no_payment_required".equals(session.getPaymentStatus())) {
+            log.info("支付尚未完成: sessionId={}, status={}", session.getId(), session.getPaymentStatus());
+            return;
+        }
         String sessionId = session.getId();
-        String userId = session.getMetadata().get("userId");
         String paymentIntentId = session.getPaymentIntent();
 
         PaymentRecord record = findPaymentRecordBySessionId(sessionId);
@@ -79,15 +81,15 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         // Idempotency check.
-        if (PaymentStatusEnum.SUCCEEDED.getValue().equals(record.getStatus())) {
+        if (!PaymentStatusEnum.PENDING.getValue().equals(record.getStatus())) {
             log.info("支付记录已处理: sessionId={}", sessionId);
             return;
         }
 
-        updatePaymentStatus(record.getId(), PaymentStatusEnum.SUCCEEDED, paymentIntentId);
-        upgradeUserToVip(Long.valueOf(userId));
+        updatePaymentStatus(record.getId(), PaymentStatusEnum.SUCCEEDED, paymentIntentId, session.getAmountTotal());
+        upgradeUserToVip(record.getUserId());
 
-        log.info("支付成功，用户已升级为 VIP: userId={}, sessionId={}", userId, sessionId);
+        log.info("支付成功，用户已升级为 VIP: userId={}, sessionId={}", record.getUserId(), sessionId);
     }
 
     @Override
@@ -170,6 +172,7 @@ public class PaymentServiceImpl implements PaymentService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setAllowPromotionCodes(true)
                 .setSuccessUrl(stripeConfig.getSuccessUrl())
                 .setCancelUrl(stripeConfig.getCancelUrl())
                 .addLineItem(buildLineItem(productType, amountInCents))
@@ -242,11 +245,14 @@ public class PaymentServiceImpl implements PaymentService {
     /**
      * 更新支付状态
      */
-    private void updatePaymentStatus(Long recordId, PaymentStatusEnum status, String paymentIntentId) {
+    private void updatePaymentStatus(Long recordId, PaymentStatusEnum status, String paymentIntentId, Long amountTotal) {
         PaymentRecord updateRecord = new PaymentRecord();
         updateRecord.setId(recordId);
         updateRecord.setStatus(status.getValue());
         updateRecord.setStripePaymentIntentId(paymentIntentId);
+        if (amountTotal != null) {
+            updateRecord.setAmount(BigDecimal.valueOf(amountTotal, 2));
+        }
         paymentRecordMapper.update(updateRecord);
     }
 
