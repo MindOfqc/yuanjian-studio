@@ -1072,7 +1072,7 @@ import {
   updateArticleContent,
 } from '@/api/articleController'
 import { getHotTopics } from '@/api/hotTopicController'
-import { connectSSE, closeSSE, type SSEMessage } from '@/utils/sse'
+import { connectSSE, closeSSE, type SSEConnection, type SSEMessage } from '@/utils/sse'
 import { exportAsMarkdown, mergeArticleImages } from '@/utils/article'
 import {
   isAdmin as checkIsAdmin,
@@ -1561,7 +1561,7 @@ const imageAiInstruction = ref('')
 const aiEditImagePosition = ref<number | undefined>(undefined)
 const aiEditing = ref(false)
 
-let eventSource: EventSource | null = null
+let eventSource: SSEConnection | null = null
 let executionLogsTimer: number | undefined
 let pollingFallbackActive = false
 let pollingInFlight = false
@@ -1899,6 +1899,11 @@ const syncTaskSnapshot = (snapshot: API.ArticleVO | undefined) => {
   } else if (snapshot.phase === 'TITLE_GENERATING') {
     currentPhase.value = 'TITLE_GENERATING'
     isCreating.value = true
+  }
+
+  if (snapshot.status === 'COMPLETED' || snapshot.status === 'FAILED') {
+    closeSSE(eventSource)
+    eventSource = null
   }
 
   if (snapshot.status === 'COMPLETED' && !isCompleted.value) {

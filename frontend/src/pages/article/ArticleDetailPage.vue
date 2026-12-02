@@ -45,7 +45,10 @@
     </div>
 
     <div class="container">
-      <a-spin :spinning="loading" tip="加载中...">
+      <a-card v-if="loading && !article" :bordered="false" class="article-card" aria-label="正在加载文章" aria-busy="true">
+        <a-skeleton active :paragraph="{ rows: 8 }" />
+      </a-card>
+      <template v-else>
         <a-card :bordered="false" v-if="article" class="article-card">
           <!-- 标题 -->
           <div class="title-section">
@@ -185,7 +188,7 @@
             </div>
           </div>
         </a-card>
-      </a-spin>
+      </template>
     </div>
   </div>
 </template>
@@ -217,7 +220,7 @@ import dayjs from 'dayjs'
 const router = useRouter()
 const route = useRoute()
 
-const loading = ref(false)
+const loading = ref(true)
 const article = ref<API.ArticleVO | null>(null)
 const executionStats = ref<API.AgentExecutionStats | null>(null)
 const logsLoading = ref(false)
@@ -233,6 +236,7 @@ const loadArticle = async () => {
   const taskId = route.params.taskId as string
   if (!taskId) {
     message.error('文章ID不存在')
+    loading.value = false
     return
   }
 

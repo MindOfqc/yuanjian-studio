@@ -15,52 +15,73 @@ export interface SSEOptions {
   onComplete?: () => void
 }
 
-/**
- * 寤虹珛 SSE 连接
- */
-export const connectSSE = (taskId: string, options: SSEOptions): EventSource => {
-  const { onMessage, onOpen, onError, onComplete } = options
-  let hasReportedError = false
-
-  const eventSource = new EventSource(`/api/article/progress/${taskId}`)
-
-  eventSource.onopen = () => {
-    onOpen?.()
-  }
-
-  eventSource.onmessage = (event) => {
-    try {
-      const message: SSEMessage = JSON.parse(event.data)
-      hasReportedError = false
-      onMessage(message)
-
-      // 检查是否完成
-      if (message.type === 'ALL_COMPLETE' || message.type === 'ERROR') {
-        eventSource.close()
-        onComplete?.()
-      }
-    } catch (error) {
-      console.error('SSE 消息解析失败:', error)
-    }
-  }
-
-  eventSource.onerror = (error) => {
-    console.error('SSE 连接错误:', error)
-    // EventSource 会自动重连；只报告第一次断线，由页面启动状态轮询兜底
-    if (!hasReportedError) {
-      hasReportedError = true
-      onError?.(error)
-    }
-  }
-
-  return eventSource
+/** A reconnecting SSE connection. Calling close also cancels pending retries. */
+export interface SSEConnection {
+  close: () => void
 }
 
-/**
- * 关闭 SSE 连接
- */
-export const closeSSE = (eventSource: EventSource | null) => {
-  if (eventSource) {
-    eventSource.close()
+export const connectSSE = (taskId: string, options: SSEOptions): SSEConnection => {
+  const { onMessage, onOpen, onError, onComplete } = options
+  let source: EventSource | null = null
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let closed = false
+  let opened = false
+  let hasReportedError = false
+
+  const close = () => {
+    closed = true
+    if (retryTimer !== undefined) clearTimeout(retryTimer)
+    source?.close()
+    source = null
   }
+
+  const open = () => {
+    if (closed) return
+    const current = new EventSource(`/api/article/progress/${encodeURIComponent(taskId)}`)
+    source = current
+
+    current.onopen = () => {
+      if (closed || source !== current) return
+      hasReportedError = false
+      // Starting the task is a one-time action, not a reconnect callback.
+      if (!opened) {
+        opened = true
+        onOpen?.()
+      }
+    }
+
+    current.onmessage = (event) => {
+      if (closed || source !== current) return
+      let msg: SSEMessage
+      try {
+        msg = JSON.parse(event.data) as SSEMessage
+      } catch (error) {
+        console.error('SSE 消息解析失败:', error)
+        return
+      }
+      onMessage(msg)
+      if (msg.type === 'ALL_COMPLETE' || msg.type === 'ERROR') {
+        close()
+        onComplete?.()
+      }
+    }
+
+    current.onerror = (error) => {
+      if (closed || source !== current) return
+      current.close()
+      source = null
+      if (!hasReportedError) {
+        hasReportedError = true
+        onError?.(error)
+      }
+      if (!closed) retryTimer = setTimeout(open, 3000)
+    }
+  }
+
+  open()
+  return { close }
+}
+
+export const closeSSE = (connection: SSEConnection | null) => {
+  connection?.close()
 }
