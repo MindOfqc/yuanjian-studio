@@ -97,6 +97,22 @@ public interface PromptConstant {
             请直接返回 Markdown 格式的正文内容，不要有其他内容。
             """;
 
+    String AGENT3_SECTION_PROMPT = """
+            你是一位资深的内容创作者。请根据完整大纲撰写指定的一个章节。
+            主标题：{mainTitle}
+            副标题：{subTitle}
+            用户补充要求：{userDescription}
+            完整大纲：{outline}
+            当前章节（第 {sectionNumber} / {totalSections} 节）：{section}
+
+            要求：
+            1. 只写当前章节，使用大纲中的章节标题作为 Markdown 二级标题，不要输出文章标题或其他章节。
+            2. 展开 450-650 字，至少写 2-4 个完整段落，结合本章节要点补充具体细节、案例或建议。
+            3. 参考完整大纲保持上下文连贯，避免重复其他章节的内容；开头和结尾应符合本章节的位置。
+            4. 遵循用户要求，区分已知事实和假设示例，不虚构数据或来源；不要输出配图占位符。
+            5. 语言流畅自然，直接返回 Markdown 正文，不要解释。
+            """;
+
     String AGENT4_IMAGE_REQUIREMENTS_PROMPT = """
             你是一位专业的新媒体编辑，擅长为文章规划配图。
 

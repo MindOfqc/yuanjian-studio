@@ -136,3 +136,6 @@ article:
       enabled: true
     # Agent 最大迭代次数
     max-iterations: 10
+    content:
+      # 单篇文章同时生成的章节数，上限为 8
+      max-parallel-sections: 3

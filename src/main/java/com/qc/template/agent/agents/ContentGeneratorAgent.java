@@ -13,13 +13,16 @@ import com.qc.template.utils.GsonUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
+import reactor.core.scheduler.Schedulers;
 
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 
 /**
  * 正文生成 Agent
@@ -33,6 +36,9 @@ import java.util.function.Consumer;
 public class ContentGeneratorAgent implements NodeAction {
 
     private final DashScopeChatModel chatModel;
+
+    @Value("${article.agent.content.max-parallel-sections:3}")
+    private int maxParallelSections = 3;
 
     public static final String INPUT_MAIN_TITLE = "mainTitle";
     public static final String INPUT_SUB_TITLE = "subTitle";
@@ -71,26 +77,64 @@ public class ContentGeneratorAgent implements NodeAction {
         
         log.info("ContentGeneratorAgent 开始执行: mainTitle={}", mainTitle);
         
-        // 构建 prompt
+        // 单章节沿用原有提示词；多章节并发生成，再按大纲顺序输出。
         String outlineText = GsonUtils.toJson(outline.getSections());
-        String prompt = PromptConstant.AGENT3_CONTENT_PROMPT
-                .replace("{mainTitle}", mainTitle)
-                .replace("{subTitle}", subTitle)
-                .replace("{outline}", outlineText)
-                + referenceSection(referenceSummary)
-                + getStylePrompt(style);
-        
-        // 获取流式处理器
+        String extraPrompt = referenceSection(referenceSummary) + getStylePrompt(style);
         String taskId = state.value("taskId").map(Object::toString).orElse(null);
         Consumer<String> streamHandler = StreamHandlerContext.get(taskId);
-        
-        // 调用 LLM（流式输出）
-        String content = callLlmWithStreaming(prompt, streamHandler);
+        String userDescription = state.value("userDescription").map(Object::toString).orElse("无");
+        List<ArticleState.OutlineSection> sections = outline.getSections();
+        Flux<String> contentStream;
+        if (sections != null && sections.size() > 1 && sections.stream().allMatch(java.util.Objects::nonNull)) {
+            contentStream = generateSections(mainTitle, subTitle, userDescription, outlineText, sections, extraPrompt);
+        } else {
+            String prompt = PromptConstant.AGENT3_CONTENT_PROMPT
+                    .replace("{mainTitle}", mainTitle)
+                    .replace("{subTitle}", subTitle)
+                    .replace("{outline}", outlineText)
+                    + extraPrompt;
+            contentStream = streamText(prompt);
+        }
+        String content = callLlmWithStreaming(contentStream, streamHandler);
         
         log.info("ContentGeneratorAgent 执行完成: 正文长度={}", content.length());
         StreamHandlerContext.send(taskId, SseMessageTypeEnum.AGENT3_COMPLETE.getValue());
         
         return Map.of(OUTPUT_CONTENT, content);
+    }
+
+    private Flux<String> generateSections(String mainTitle, String subTitle, String userDescription, String outlineText,
+                                          List<ArticleState.OutlineSection> sections, String extraPrompt) {
+        List<Flux<String>> streams = IntStream.range(0, sections.size())
+                .mapToObj(index -> {
+                    String prompt = PromptConstant.AGENT3_SECTION_PROMPT
+                            .replace("{mainTitle}", mainTitle)
+                            .replace("{subTitle}", subTitle)
+                            .replace("{userDescription}", userDescription)
+                            .replace("{outline}", outlineText)
+                            .replace("{sectionNumber}", Integer.toString(index + 1))
+                            .replace("{totalSections}", Integer.toString(sections.size()))
+                            .replace("{section}", GsonUtils.toJson(sections.get(index)))
+                            + extraPrompt;
+                    Flux<String> section = streamText(prompt)
+                            .switchIfEmpty(Flux.error(new IllegalStateException("章节 " + (index + 1) + " 生成内容为空")))
+                            .subscribeOn(Schedulers.boundedElastic());
+                    return index == 0 ? section : Flux.concat(Flux.just("\n\n"), section);
+                })
+                .toList();
+        // mergeSequential 同时订阅多个章节，缓冲后续章节，确保流式内容和最终正文顺序一致。
+        int concurrency = Math.max(1, Math.min(maxParallelSections, 8));
+        return Flux.mergeSequential(streams, concurrency, 32);
+    }
+
+    private Flux<String> streamText(String prompt) {
+        return Flux.defer(() -> chatModel.stream(new Prompt(new UserMessage(prompt))))
+                .<String>handle((response, sink) -> {
+                    String chunk = response.getResult().getOutput().getText();
+                    if (chunk != null && !chunk.isEmpty()) {
+                        sink.next(chunk);
+                    }
+                });
     }
 
     private String referenceSection(String referenceSummary) {
@@ -103,20 +147,14 @@ public class ContentGeneratorAgent implements NodeAction {
     /**
      * 调用 LLM（流式输出）
      */
-    private String callLlmWithStreaming(String prompt, Consumer<String> streamHandler) {
+    private String callLlmWithStreaming(Flux<String> streamResponse, Consumer<String> streamHandler) {
         StringBuilder contentBuilder = new StringBuilder();
-        
-        Flux<ChatResponse> streamResponse = chatModel.stream(new Prompt(new UserMessage(prompt)));
-        
+
         streamResponse
-                .doOnNext(response -> {
-                    String chunk = response.getResult().getOutput().getText();
-                    if (chunk != null && !chunk.isEmpty()) {
-                        contentBuilder.append(chunk);
-                        // 带前缀发送流式消息
-                        if (streamHandler != null) {
-                            streamHandler.accept(SseMessageTypeEnum.AGENT3_STREAMING.getStreamingPrefix() + chunk);
-                        }
+                .doOnNext(chunk -> {
+                    contentBuilder.append(chunk);
+                    if (streamHandler != null) {
+                        streamHandler.accept(SseMessageTypeEnum.AGENT3_STREAMING.getStreamingPrefix() + chunk);
                     }
                 })
                 .doOnError(error -> log.error("ContentGeneratorAgent 流式调用失败", error))

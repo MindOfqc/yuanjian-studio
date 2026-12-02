@@ -21,6 +21,7 @@ import java.util.function.Consumer;
 
 import static com.alibaba.cloud.ai.graph.StateGraph.END;
 import static com.alibaba.cloud.ai.graph.StateGraph.START;
+import static com.alibaba.cloud.ai.graph.action.AsyncEdgeAction.edge_async;
 import static com.alibaba.cloud.ai.graph.action.AsyncNodeAction.node_async;
 
 /**
@@ -204,6 +205,7 @@ public class ArticleAgentOrchestrator {
             inputs.put(KEY_MAIN_TITLE, state.getTitle().getMainTitle());
             inputs.put(KEY_SUB_TITLE, state.getTitle().getSubTitle());
             inputs.put(KEY_OUTLINE, state.getOutline());
+            inputs.put(KEY_USER_DESCRIPTION, state.getUserDescription());
             inputs.put(KEY_STYLE, state.getStyle());
             inputs.put(KEY_REFERENCE_SUMMARY, state.getReferenceSummary());
             inputs.put(KEY_ENABLED_IMAGE_METHODS, state.getEnabledImageMethods());
@@ -308,8 +310,7 @@ public class ArticleAgentOrchestrator {
     }
 
     /**
-     * 构建阶段3图：正文+配图生成（顺序执行）
-     * 流程：正文生成 -> 配图需求分析 -> 并行配图生成 -> 图文合成
+     * 构建阶段3图：正文生成 -> 配图需求分析 -> 按需求生成配图 -> 图文合成
      */
     private StateGraph buildPhase3Graph() throws GraphStateException {
         KeyStrategyFactory keyStrategyFactory = createKeyStrategyFactory();
@@ -319,12 +320,22 @@ public class ArticleAgentOrchestrator {
                 .addNode("content_generator", node_async(contentGeneratorAgent))
                 .addNode("image_analyzer", node_async(imageAnalyzerAgent))
                 .addNode("parallel_image_generator", node_async(parallelImageGenerator))
+                .addNode("skip_images", node_async(state -> {
+                    String taskId = state.value(KEY_TASK_ID).map(Object::toString).orElse(null);
+                    StreamHandlerContext.send(taskId, SseMessageTypeEnum.AGENT5_COMPLETE.getStreamingPrefix() + "[]");
+                    return Map.of(KEY_IMAGES, List.of());
+                }))
                 .addNode("content_merger", node_async(contentMergerAgent))
-                // 边定义：顺序执行
+                // 没有配图需求时跳过并行生成，但仍返回空列表并完成图文合成。
                 .addEdge(START, "content_generator")
                 .addEdge("content_generator", "image_analyzer")
-                .addEdge("image_analyzer", "parallel_image_generator")
+                .addConditionalEdges("image_analyzer", edge_async(state ->
+                                state.value(KEY_IMAGE_REQUIREMENTS)
+                                        .filter(value -> value instanceof List<?> list && !list.isEmpty())
+                                        .isPresent() ? "generate" : "skip"),
+                        Map.of("generate", "parallel_image_generator", "skip", "skip_images"))
                 .addEdge("parallel_image_generator", "content_merger")
+                .addEdge("skip_images", "content_merger")
                 .addEdge("content_merger", END);
     }
 
