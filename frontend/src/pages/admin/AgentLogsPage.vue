@@ -3,7 +3,7 @@
     <WorkspacePageHeader title="执行日志" subtitle="按记录时间和状态查询智能体执行及创作事件" />
     <div class="container">
       <a-card :bordered="false">
-        <a-form layout="inline" class="filters" @finish="search">
+        <a-form :model="{ range, status }" layout="inline" class="filters" @finish="search">
           <a-form-item label="记录时间">
             <a-range-picker v-model:value="range" show-time format="YYYY-MM-DD HH:mm:ss" />
           </a-form-item>

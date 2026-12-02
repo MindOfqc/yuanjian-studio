@@ -17,3 +17,5 @@
 默认 15 分钟至少 10 次调用且成功率低于 90% 持续 2 分钟才告警；无调用或样本不足不告警。可修改 `alert-rules.yml` 中的窗口、样本量、阈值和摘要，然后重启 Prometheus。后端指标连续 2 分钟不可抓取也会告警。Alertmanager 按配置分组、重复通知，并在恢复时发送邮件。变更 Alertmanager 配置后重启服务。
 
 监控 Compose 仅将管理端口接入内部 Docker 网络。生产环境还应限制该网络访问并保护 Grafana 凭据。单独运行后端时，默认 Actuator 仅暴露 health；启用 Prometheus 时请把管理端口限制在可信网络。
+
+可使用与部署版本匹配的 Prometheus `promtool` 执行 `promtool test rules monitoring/alert-rules.test.yml`，验证成功率、样本量和指标不可用告警。

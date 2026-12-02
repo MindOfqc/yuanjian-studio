@@ -1,0 +1,58 @@
+rule_files:
+  - "alert-rules.yml"
+evaluation_interval: 1m
+tests:
+  - name: low success rate fires after hold period
+    interval: 1m
+    input_series:
+      - series: 'yuanjian_agent_executions_total{status="success"}'
+        values: '0+0.8x20'
+      - series: 'yuanjian_agent_executions_total{status="failed"}'
+        values: '0+0.2x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: AgentSuccessRateLow
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: "智能体执行成功率低于 90%"
+              description: "最近 15 分钟智能体方法成功率为 80%。"
+  - name: low sample volume does not alert
+    interval: 1m
+    input_series:
+      - series: 'yuanjian_agent_executions_total{status="success"}'
+        values: '0+0.08x20'
+      - series: 'yuanjian_agent_executions_total{status="failed"}'
+        values: '0+0.02x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: AgentSuccessRateLow
+        exp_alerts: []
+  - name: healthy success rate does not alert
+    interval: 1m
+    input_series:
+      - series: 'yuanjian_agent_executions_total{status="success"}'
+        values: '0+1x20'
+      - series: 'yuanjian_agent_executions_total{status="failed"}'
+        values: '0+0x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: AgentSuccessRateLow
+        exp_alerts: []
+  - name: backend scrape outage fires
+    interval: 1m
+    input_series:
+      - series: 'up{job="yuanjian",instance="backend:9091"}'
+        values: '0x6'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: BackendMetricsUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: yuanjian
+              instance: "backend:9091"
+              severity: critical
+            exp_annotations:
+              summary: "后端监控指标不可用"
+              description: "Prometheus 连续 2 分钟无法抓取后端指标。"
