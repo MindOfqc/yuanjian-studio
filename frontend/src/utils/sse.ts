@@ -4,8 +4,17 @@
 
 export interface SSEMessage {
   type: string
-  data?: any
-  [key: string]: any
+  content?: string
+  titleOptions?: Array<{ mainTitle: string; subTitle: string }>
+  outline?: Array<{ section: number; title: string; points: string[] }>
+  imageRequirements?: unknown[]
+  image?: Record<string, unknown>
+  images?: API.ImageItem[]
+  bodyImages?: number | string
+  coverImages?: number | string
+  fullContent?: string
+  message?: string
+  [key: string]: unknown
 }
 
 export interface SSEOptions {

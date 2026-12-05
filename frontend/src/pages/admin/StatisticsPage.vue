@@ -2,7 +2,7 @@
   <div class="statistics-page">
     <WorkspacePageHeader title="数据分析" subtitle="系统运营数据概览">
       <template #actions>
-        <a-button @click="loadData(true)" :loading="loading" class="refresh-btn">
+        <a-button :loading="loading" class="refresh-btn" @click="loadData(true)">
           <template #icon>
             <ReloadOutlined />
           </template>
@@ -523,7 +523,6 @@ const renderQuotaChart = () => {
   const selectedUser = selectedQuotaUserId.value === 'all'
     ? null
     : normalQuotaUsers.value.find((user) => String(user.id) === selectedQuotaUserId.value)
-  const normalUserCount = Math.max(0, stats.value.normalUserCount ?? normalQuotaUsers.value.length)
   const totalQuota = selectedUser
     ? Math.max(DEFAULT_QUOTA, selectedUser.quota ?? 0)
     : normalQuotaUsers.value.reduce((sum, user) => sum + Math.max(DEFAULT_QUOTA, user.quota ?? 0), 0)

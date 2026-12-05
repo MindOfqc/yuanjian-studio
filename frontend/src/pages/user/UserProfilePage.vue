@@ -273,6 +273,7 @@
                 <ArrowUpOutlined :class="{ 'article-title-icon-collapsed': !isArticleExpanded(article) }" />
               </button>
               <p v-if="article.subTitle" class="article-subtitle">{{ article.subTitle }}</p>
+              <!-- eslint-disable-next-line vue/no-v-html -- renderArticle sanitizes this HTML -->
               <div v-if="isArticleExpanded(article)" class="article-body" v-html="renderArticle(article)"></div>
             </article>
             <div ref="worksSentinel" class="works-sentinel">
@@ -348,7 +349,7 @@ import {
   WarningOutlined,
 } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
-import { marked } from 'marked'
+import { markdownToHtml } from '@/utils/markdown'
 import { useLoginUserStore } from '@/stores/loginUser.ts'
 import { getUserArticleStats, listArticle } from '@/api/articleController.ts'
 import { updateMyProfile, uploadAvatar } from '@/api/userController.ts'
@@ -615,7 +616,7 @@ const loadWorks = async (reset = false) => {
 
 const renderArticle = (article: API.ArticleVO) => {
   const source = article.fullContent || article.content || '这篇作品暂时没有正文内容。'
-  return marked.parse(source) as string
+  return markdownToHtml(source)
 }
 
 const getArticleKey = (article: API.ArticleVO) => String(article.taskId || article.id || '')

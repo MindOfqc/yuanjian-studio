@@ -54,8 +54,8 @@
         size="large"
         :loading="loading"
         :disabled="!canConfirm"
-        @click="handleConfirm"
         class="confirm-btn"
+        @click="handleConfirm"
       >
         <template #icon>
           <CheckOutlined />

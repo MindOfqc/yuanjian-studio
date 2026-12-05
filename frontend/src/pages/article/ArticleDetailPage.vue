@@ -3,7 +3,7 @@
     <div class="page-header">
       <div class="header-container">
         <div class="header-actions">
-          <a-button @click="goBack" class="back-btn">
+          <a-button class="back-btn" @click="goBack">
             <template #icon>
               <ArrowLeftOutlined />
             </template>
@@ -14,15 +14,15 @@
               v-if="article?.status === 'FAILED'"
               type="primary"
               danger
-              @click="handleRetry"
               class="retry-btn"
+              @click="handleRetry"
             >
               <template #icon>
                 <RedoOutlined />
               </template>
               重新创建
             </a-button>
-            <a-button v-if="article" @click="editArticle" class="edit-btn">
+            <a-button v-if="article" class="edit-btn" @click="editArticle">
               <template #icon>
                 <EditOutlined />
               </template>
@@ -31,8 +31,8 @@
             <a-button
               v-if="article"
               type="primary"
-              @click="exportMarkdown"
               class="export-btn"
+              @click="exportMarkdown"
             >
               <template #icon>
                 <DownloadOutlined />
@@ -49,7 +49,7 @@
         <a-skeleton active :paragraph="{ rows: 8 }" />
       </a-card>
       <template v-else>
-        <a-card :bordered="false" v-if="article" class="article-card">
+        <a-card v-if="article" :bordered="false" class="article-card">
           <!-- 标题 -->
           <div class="title-section">
             <img
@@ -69,6 +69,13 @@
           </div>
 
           <a-divider />
+
+          <a-alert
+            v-if="article.images?.some((image) => image.method === 'PICSUM')"
+            type="warning"
+            show-icon
+            message="部分配图使用了随机备用图片，请检查内容并按需替换。"
+          />
 
           <!-- 执行日志面板 -->
           <div v-if="visibleExecutionLogs.length > 0" class="execution-logs-section">
@@ -159,7 +166,8 @@
               <FileTextOutlined class="section-icon" />
               完整图文
             </h2>
-            <div v-html="markdownToHtml(mergeArticleImages(article.fullContent, article.images))" class="markdown-content"></div>
+            <!-- eslint-disable-next-line vue/no-v-html -- markdownToHtml sanitizes this HTML -->
+            <div class="markdown-content" v-html="markdownToHtml(mergeArticleImages(article.fullContent, article.images))"></div>
           </div>
 
           <!-- 普通正文（无 fullContent 时展示） -->
@@ -168,7 +176,8 @@
               <FileTextOutlined class="section-icon" />
               文章正文
             </h2>
-            <div v-html="markdownToHtml(article.content)" class="markdown-content"></div>
+            <!-- eslint-disable-next-line vue/no-v-html -- markdownToHtml sanitizes this HTML -->
+            <div class="markdown-content" v-html="markdownToHtml(article.content)"></div>
           </div>
 
           <!-- 配图（仅在没有 fullContent 时单独展示） -->
@@ -214,7 +223,7 @@ import {
 import { getArticle, getExecutionLogs } from '@/api/articleController'
 import { STATUS_TAG_COLOR_MAP, STATUS_TEXT_MAP } from '@/constants/article'
 import { mergeArticleImages } from '@/utils/article'
-import { marked } from 'marked'
+import { markdownToHtml } from '@/utils/markdown'
 import dayjs from 'dayjs'
 
 const router = useRouter()
@@ -225,11 +234,6 @@ const article = ref<API.ArticleVO | null>(null)
 const executionStats = ref<API.AgentExecutionStats | null>(null)
 const logsLoading = ref(false)
 const showExecutionLogs = ref(false)
-
-// Markdown 转 HTML
-const markdownToHtml = (markdown: string) => {
-  return marked(markdown)
-}
 
 // 加载文章
 const loadArticle = async () => {

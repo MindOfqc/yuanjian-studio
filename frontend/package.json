@@ -11,13 +11,15 @@
     "preview": "vite preview",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
-    "lint": "eslint . --fix",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "format": "prettier --write src/"
   },
   "dependencies": {
     "ant-design-vue": "^4.2.6",
     "axios": "^1.11.0",
     "dayjs": "^1.11.13",
+    "dompurify": "^3.5.0",
     "echarts": "^6.0.0",
     "gsap": "^3.13.0",
     "jszip": "^3.10.1",

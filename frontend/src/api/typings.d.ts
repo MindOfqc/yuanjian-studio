@@ -3,7 +3,7 @@ declare namespace API {
     taskId?: string
     totalDurationMs?: number
     agentCount?: number
-    agentDurations?: Record<string, any>
+    agentDurations?: Record<string, number>
     overallStatus?: string
     logs?: AgentLog[]
   }
@@ -217,7 +217,7 @@ declare namespace API {
 
   type BaseResponseVoid = {
     code?: number
-    data?: Record<string, any>
+    data?: Record<string, unknown>
     message?: string
   }
 

@@ -52,8 +52,8 @@
             size="large"
             :loading="purchasing"
             :disabled="isVip"
-            @click="handlePurchase"
             class="purchase-btn"
+            @click="handlePurchase"
           >
             <template #icon>
               <ThunderboltOutlined />

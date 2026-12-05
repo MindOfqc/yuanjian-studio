@@ -16,6 +16,7 @@
           v-for="item in menuItems"
           :key="item.key"
           :to="item.key"
+          :aria-label="item.label"
           :class="['nav-item', { active: selectedKeys.includes(item.key) }]"
         >
           <component :is="item.icon" class="nav-icon" />
@@ -57,7 +58,7 @@
                 <a-menu-item key="payment-records" class="dropdown-item" @click="router.push('/payment/records')">
                   <span>支付记录</span>
                 </a-menu-item>
-                <a-menu-item @click="doLogout" class="dropdown-item">
+                <a-menu-item class="dropdown-item" @click="doLogout">
                   <LogoutOutlined />
                   <span>退出登录</span>
                 </a-menu-item>
@@ -74,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, h } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import message from 'ant-design-vue/es/message'
 import { useLoginUserStore } from '@/stores/loginUser.ts'
@@ -458,7 +459,7 @@ const doLogout = async () => {
     display: none;
   }
 
-  .nav-item span {
+  .nav-item > span:not(.anticon) {
     display: none;
   }
 

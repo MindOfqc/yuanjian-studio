@@ -2,7 +2,7 @@
   <div class="article-list-page">
     <WorkspacePageHeader title="历史记录" subtitle="管理您创作的所有文章">
       <template #actions>
-        <a-button type="primary" size="large" @click="goToCreate" class="create-btn">
+        <a-button type="primary" size="large" class="create-btn" @click="goToCreate">
           <template #icon>
             <PlusOutlined />
           </template>
@@ -19,10 +19,10 @@
             v-model:value="searchKeyword"
             placeholder="搜索文章标题..."
             style="width: 280px"
-            @search="handleSearch"
-            @change="handleSearchChange"
             allow-clear
             class="search-input"
+            @search="handleSearch"
+            @change="handleSearchChange"
           >
             <template #prefix>
               <SearchOutlined class="search-icon" />
@@ -32,8 +32,8 @@
           <a-range-picker
             v-model:value="dateRange"
             :placeholder="['开始日期', '结束日期']"
-            @change="handleDateChange"
             class="date-picker"
+            @change="handleDateChange"
           />
 
           <a-select
@@ -41,8 +41,8 @@
             placeholder="全部状态"
             style="width: 120px"
             allow-clear
-            @change="handleStatusChange"
             class="status-select"
+            @change="handleStatusChange"
           >
             <a-select-option value="">全部状态</a-select-option>
             <a-select-option value="COMPLETED">已完成</a-select-option>
@@ -87,9 +87,9 @@
           :loading="loading"
           :pagination="pagination"
           :row-selection="rowSelection"
-          @change="handleTableChange"
           :row-key="getArticleRowKey"
           class="article-table"
+          @change="handleTableChange"
         >
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'title'">
@@ -112,7 +112,7 @@
 
             <template v-else-if="column.key === 'action'">
               <div class="action-group">
-                <a-button type="link" size="small" @click="viewArticle(record)" class="action-btn view-btn">
+                <a-button type="link" size="small" class="action-btn view-btn" @click="viewArticle(record)">
                   <EyeOutlined />
                   查看
                 </a-button>
@@ -120,8 +120,8 @@
                   v-if="record.status === 'FAILED'"
                   type="link"
                   size="small"
-                  @click="retryArticle(record)"
                   class="action-btn retry-btn"
+                  @click="retryArticle(record)"
                 >
                   <RedoOutlined />
                   重试
@@ -130,8 +130,8 @@
                   v-else
                   type="link"
                   size="small"
-                  @click="exportArticle(record)"
                   class="action-btn export-btn"
+                  @click="exportArticle(record)"
                 >
                   <DownloadOutlined />
                   导出
@@ -300,8 +300,8 @@ const loadData = async () => {
     dataSource.value = pageData?.records || []
     pagination.value.total = Number(pageData?.totalRow || 0)
     selectedRowKeys.value = []
-  } catch (error: any) {
-    message.error(error.message || '加载失败')
+  } catch (error: unknown) {
+    message.error(error instanceof Error ? error.message : '加载失败')
   } finally {
     loading.value = false
   }
@@ -335,9 +335,9 @@ const handleStatusChange = () => {
 }
 
 // 表格变化
-const handleTableChange = (pag: any) => {
-  pagination.value.current = pag.current
-  pagination.value.pageSize = pag.pageSize
+const handleTableChange = (pag: { current?: number; pageSize?: number }) => {
+  pagination.value.current = pag.current ?? pagination.value.current
+  pagination.value.pageSize = pag.pageSize ?? pagination.value.pageSize
   syncListQuery()
   loadData()
 }

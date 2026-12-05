@@ -1,3 +1,4 @@
+<!--大纲编辑组件-->
 <template>
   <div class="outline-editing-stage">
     <div class="stage-header">
@@ -5,7 +6,7 @@
       <p class="stage-subtitle">您可以编辑、调整章节顺序，或添加新章节</p>
     </div>
 
-    <div class="outline-list" ref="outlineListRef">
+    <div ref="outlineListRef" class="outline-list">
       <div
         v-for="(section, index) in outlineSections"
         :key="section.section"
@@ -23,8 +24,8 @@
           <a-button
             type="text"
             danger
-            @click="deleteSection(index)"
             class="delete-btn"
+            @click="deleteSection(index)"
           >
             <template #icon>
               <DeleteOutlined />
@@ -43,16 +44,16 @@
             <a-button
               type="text"
               size="small"
-              @click="deletePoint(index, pointIdx)"
               class="delete-point-btn"
+              @click="deletePoint(index, pointIdx)"
             >
               ×
             </a-button>
           </div>
           <a-button
             type="dashed"
-            @click="addPoint(index)"
             class="add-point-btn"
+            @click="addPoint(index)"
           >
             <template #icon>
               <PlusOutlined />
@@ -85,8 +86,8 @@
           type="primary"
           :loading="aiModifying"
           :disabled="!modifySuggestion.trim()"
-          @click="handleAiModify"
           class="ai-modify-btn"
+          @click="handleAiModify"
         >
           <template #icon>
             <RobotOutlined />
@@ -106,8 +107,8 @@
     <div class="actions">
       <a-button
         size="large"
-        @click="addSection"
         class="add-section-btn"
+        @click="addSection"
       >
         <template #icon>
           <PlusOutlined />
@@ -120,8 +121,8 @@
         size="large"
         :loading="loading"
         :disabled="!canConfirm"
-        @click="handleConfirm"
         class="confirm-btn"
+        @click="handleConfirm"
       >
         <template #icon>
           <CheckOutlined />

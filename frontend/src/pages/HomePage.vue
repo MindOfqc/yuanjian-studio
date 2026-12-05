@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
               class="topic-input"
               size="large"
               placeholder="例如：沅水边的清晨，如何写出一段安静的记忆"
-              @pressEnter="goToCreate"
+              @press-enter="goToCreate"
             >
               <template #prefix><EditOutlined /></template>
             </a-input>
@@ -620,7 +620,7 @@ onBeforeUnmount(() => {
 .prompt-refresh { height: 24px; padding-inline: 6px; color: var(--mountain-green); font-size: 11px; }
 .prompt-refresh:hover { color: var(--ink-deep); background: rgba(143,184,164,.12); }
 .prompt-viewport { overflow: hidden; width: 100%; }
-.prompt-track { display: flex; gap: 12px; width: max-content; transform: translate3d(calc(var(--prompt-index) * -1 * (var(--prompt-card-width) + 12px)), 0, 0); transition: transform 520ms cubic-bezier(.22,.61,.36,1); }
+.prompt-track { display: flex; gap: 12px; width: max-content; transform: translate3d(calc(var(--prompt-index, 0) * -1 * (var(--prompt-card-width) + 12px)), 0, 0); transition: transform 520ms cubic-bezier(.22,.61,.36,1); }
 .prompt-track.no-transition { transition: none; }
 .prompt-card { flex: 0 0 var(--prompt-card-width); min-height: 108px; padding: 14px; border: 1px solid rgba(69,111,100,.14); border-radius: 14px; background: rgba(247,250,246,.68); color: var(--ink-deep); text-align: left; cursor: pointer; transition: transform .35s ease, border-color .35s ease, background .35s ease, box-shadow .35s ease; }
 .prompt-card:hover, .prompt-card.active { transform: translateY(-3px); border-color: rgba(69,111,100,.42); background: rgba(255,255,255,.92); box-shadow: 0 10px 24px rgba(48,79,70,.1); }

@@ -229,8 +229,8 @@
                   size="large"
                   :loading="isCreating"
                   :disabled="!topic.trim() || (isLoggedIn && !hasQuota)"
-                  @click="handleCreateClick"
                   class="create-btn"
+                  @click="handleCreateClick"
                 >
                   <template #icon>
                     <RocketOutlined />
@@ -373,7 +373,8 @@
 
             <!-- 正文预览（流式输出） -->
             <div v-if="article.content" class="content-preview">
-              <div v-html="streamingMarkdownHtml" class="markdown-body"></div>
+              <!-- eslint-disable-next-line vue/no-v-html -- markdownToHtml sanitizes this HTML -->
+              <div class="markdown-body" v-html="streamingMarkdownHtml"></div>
               <span v-if="isStreaming" class="typing-cursor">|</span>
             </div>
             <div v-else class="content-loading" aria-live="polite">
@@ -415,6 +416,13 @@
               <CheckCircleFilled class="success-icon" />
               <span>文章创作完成！</span>
             </div>
+            <a-alert
+              v-if="article.images?.some((image) => image.method === 'PICSUM')"
+              type="warning"
+              show-icon
+              message="部分配图使用了随机备用图片，请检查内容并按需替换。"
+              class="fallback-image-alert"
+            />
 
             <div class="preview-header">
               <template v-if="isEditingArticle">
@@ -480,7 +488,7 @@
                     <img v-else :src="image.url" :alt="image.description || image.sectionTitle || '文章配图'" />
                     <div class="image-editor-meta">
                       <span :class="{ 'image-editor-failed-label': image.failed || !image.url }">
-                        {{ getImageDisplayName(image) }}{{ image.failed || !image.url ? ' · 生成失败' : '' }}
+                        {{ getImageDisplayName(image) }}{{ image.failed || !image.url ? ' · 生成失败' : image.method === 'PICSUM' ? ' · 随机备用图' : '' }}
                       </span>
                       <a-button v-if="!image.failed && image.url" size="small" @click="openImageEditor(image)">
                         <template #icon><SwapOutlined /></template>
@@ -540,10 +548,12 @@
                 </div>
                 <span class="article-reading-note">全文阅读</span>
               </div>
+              <!-- eslint-disable vue/no-v-html -- markdownToHtml sanitizes this HTML -->
               <div
-                v-html="markdownToHtml(getArticleBodyContent(article.fullContent || article.content || '', article.images, article.mainTitle, article.subTitle))"
                 class="markdown-body"
+                v-html="markdownToHtml(getArticleBodyContent(article.fullContent || article.content || '', article.images, article.mainTitle, article.subTitle))"
               ></div>
+              <!-- eslint-enable vue/no-v-html -->
             </div>
           </div>
           </Transition>
@@ -811,11 +821,11 @@
             快捷操作
           </h4>
           <div class="action-list">
-            <a-button block @click="copyContent" class="action-btn">
+            <a-button block class="action-btn" @click="copyContent">
               <CopyOutlined />
               复制全文
             </a-button>
-            <a-button block @click="viewArticle" class="action-btn">
+            <a-button block class="action-btn" @click="viewArticle">
               <EyeOutlined />
               查看详情
             </a-button>
@@ -827,11 +837,11 @@
               <EditOutlined />
               {{ isEditingArticle ? '退出编辑' : '编辑文章' }}
             </a-button>
-            <a-button block type="primary" @click="exportArticle" class="action-btn primary">
+            <a-button block type="primary" class="action-btn primary" @click="exportArticle">
               <DownloadOutlined />
               导出文章
             </a-button>
-            <a-button block type="primary" @click="resetCreate" class="action-btn primary">
+            <a-button block type="primary" class="action-btn primary" @click="resetCreate">
               <RedoOutlined />
               再创作一篇
             </a-button>
@@ -1080,7 +1090,7 @@ import {
   isVip as checkIsVip,
   hasQuota as checkHasQuota,
 } from '@/utils/permission'
-import { marked } from 'marked'
+import { markdownToHtml } from '@/utils/markdown'
 import AnimatedSkeleton from '@/components/motion/AnimatedSkeleton.vue'
 import { useGsapMotion } from '@/composables/useGsapMotion'
 
@@ -1873,6 +1883,13 @@ const getExecutionProgress = () => {
 const syncTaskSnapshot = (snapshot: API.ArticleVO | undefined) => {
   if (!snapshot || (snapshot.taskId && snapshot.taskId !== taskId.value)) return
 
+  const snapshotOutline = (snapshot.outline || [])
+    .filter((item) => item.section !== undefined && item.title && item.points)
+    .map((item) => ({ section: item.section as number, title: item.title as string, points: item.points as string[] }))
+  const snapshotTitles = (snapshot.titleOptions || [])
+    .filter((item) => item.mainTitle && item.subTitle)
+    .map((item) => ({ mainTitle: item.mainTitle as string, subTitle: item.subTitle as string }))
+
   const previousContent = article.value.content || ''
   const snapshotContent = mergeStreamingText(previousContent, snapshot.content)
   const snapshotImages = snapshot.images?.length ? snapshot.images : article.value.images
@@ -1894,7 +1911,7 @@ const syncTaskSnapshot = (snapshot: API.ArticleVO | undefined) => {
     isCreating.value = true
   } else if (snapshot.phase === 'OUTLINE_EDITING' && snapshot.outline?.length) {
     if (currentPhase.value !== 'OUTLINE_EDITING') {
-      handleSSEMessage({ type: 'OUTLINE_GENERATED', outline: snapshot.outline })
+      handleSSEMessage({ type: 'OUTLINE_GENERATED', outline: snapshotOutline })
     }
   } else if (snapshot.phase === 'CONTENT_GENERATING') {
     currentPhase.value = 'CONTENT_GENERATING'
@@ -1915,10 +1932,10 @@ const syncTaskSnapshot = (snapshot: API.ArticleVO | undefined) => {
     }
   } else if (snapshot.phase === 'TITLE_SELECTING' && snapshot.titleOptions?.length) {
     if (currentPhase.value !== 'TITLE_SELECTING') {
-      handleSSEMessage({ type: 'TITLES_GENERATED', titleOptions: snapshot.titleOptions })
+      handleSSEMessage({ type: 'TITLES_GENERATED', titleOptions: snapshotTitles })
     }
   } else if (snapshot.outline?.length && currentPhase.value !== 'OUTLINE_EDITING') {
-    handleSSEMessage({ type: 'OUTLINE_GENERATED', outline: snapshot.outline })
+    handleSSEMessage({ type: 'OUTLINE_GENERATED', outline: snapshotOutline })
   } else if (snapshot.phase === 'TITLE_GENERATING') {
     currentPhase.value = 'TITLE_GENERATING'
     isCreating.value = true
@@ -1967,11 +1984,6 @@ const startExecutionLogsPolling = (existingTaskId: string) => {
   executionLogsTimer = window.setInterval(async () => {
     await sync()
   }, 2000)
-}
-
-// Markdown 转 HTML
-const markdownToHtml = (markdown: string | undefined) => {
-  return marked(markdown || '') as string
 }
 
 // 流式正文按固定节奏刷新，避免每个 SSE 分片都重复解析整篇 Markdown。

@@ -6,7 +6,7 @@
       <a-card :bordered="false" class="content-card">
         <!-- 搜索表单 -->
         <div class="search-section">
-          <a-form layout="inline" :model="searchParams" @finish="doSearch" class="search-form">
+          <a-form layout="inline" :model="searchParams" class="search-form" @finish="doSearch">
             <a-form-item label="账号">
               <a-input v-model:value="searchParams.userAccount" placeholder="输入账号" class="search-input" />
             </a-form-item>
@@ -45,8 +45,8 @@
           :row-selection="rowSelection"
           row-key="id"
           :scroll="{ x: 1560 }"
-          @change="doTableChange"
           class="user-table"
+          @change="doTableChange"
         >
           <template #bodyCell="{ column, record }">
             <template v-if="column.dataIndex === 'userAvatar'">
