@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.util.regex.Pattern;
 
 import static com.qc.template.constant.ArticleConstant.PICSUM_URL_TEMPLATE;
 
@@ -27,7 +28,13 @@ import static com.qc.template.constant.ArticleConstant.PICSUM_URL_TEMPLATE;
 @RequiredArgsConstructor
 public class MermaidService implements ImageSearchService {
 
+    private static final Pattern SHORT_WIDTH_OPTION = Pattern.compile("(?m)(?:^|\\s)-w(?:\\s|,|$)");
+
     private final MermaidConfig mermaidConfig;
+
+    private volatile Boolean cliAvailable;
+    private volatile boolean widthOptionResolved;
+    private volatile String widthOption;
 
     @Override
     public String searchImage(String keywords) {
@@ -123,8 +130,7 @@ public class MermaidService implements ImageSearchService {
      */
     private void convertMermaidToImage(File inputFile, File outputFile) {
         try {
-            // 根据操作系统选择命令
-            String command = SystemUtil.getOsInfo().isWindows() ? "mmdc.cmd" : mermaidConfig.getCliCommand();
+            String command = cliCommand();
 
             // Build the command line.
             String cmdLine = String.format("%s -i %s -o %s -b %s",
@@ -134,9 +140,14 @@ public class MermaidService implements ImageSearchService {
                     mermaidConfig.getBackgroundColor()
             );
 
-            // 如果配置了宽度，添加宽度参数
+            // CLI 12 uses --size; older versions use --width or -w.
             if (mermaidConfig.getWidth() != null && mermaidConfig.getWidth() > 0) {
-                cmdLine += " -w " + mermaidConfig.getWidth();
+                String widthFlag = widthOption(command);
+                if (widthFlag != null) {
+                    cmdLine += " " + widthFlag + " " + mermaidConfig.getWidth();
+                } else {
+                    log.warn("当前 Mermaid CLI 未提供宽度参数，将使用默认尺寸");
+                }
             }
 
             log.info("执行 Mermaid CLI 命令: {}", cmdLine);
@@ -164,16 +175,83 @@ public class MermaidService implements ImageSearchService {
 
     @Override
     public boolean isAvailable() {
-        try {
-            // Check whether mermaid-cli is installed.
-            String command = SystemUtil.getOsInfo().isWindows() ? "mmdc.cmd" : mermaidConfig.getCliCommand();
-            String checkCmd = command + " --version";
-            String version = RuntimeUtil.execForStr(checkCmd);
-            log.info("Mermaid CLI 版本: {}", version);
-            return version != null && !version.isEmpty();
-        } catch (Exception e) {
-            log.warn("Mermaid CLI 不可用: {}", e.getMessage());
-            return false;
+        Boolean cached = cliAvailable;
+        if (cached != null) {
+            return cached;
         }
+
+        synchronized (this) {
+            if (cliAvailable == null) {
+                cliAvailable = probeRenderer();
+            }
+            return cliAvailable;
+        }
+    }
+
+    private boolean probeRenderer() {
+        File inputFile = null;
+        File outputFile = null;
+        try {
+            String command = cliCommand();
+            String version = RuntimeUtil.execForStr(command + " --version");
+            if (version == null || version.isBlank()) {
+                return false;
+            }
+            log.info("Mermaid CLI 版本: {}", version);
+
+            inputFile = FileUtil.createTempFile("mermaid_probe_input_", ".mmd", true);
+            outputFile = FileUtil.createTempFile("mermaid_probe_output_",
+                    "." + mermaidConfig.getOutputFormat(), true);
+            FileUtil.writeUtf8String("flowchart LR\n  Start --> Finish", inputFile);
+            convertMermaidToImage(inputFile, outputFile);
+            boolean rendered = outputFile.exists() && outputFile.length() > 0;
+            if (!rendered) {
+                log.warn("Mermaid CLI 存在，但未能渲染测试图；请检查浏览器安装与 CLI 配置");
+            }
+            return rendered;
+        } catch (Exception e) {
+            log.warn("Mermaid 渲染器不可用: {}", e.getMessage());
+            return false;
+        } finally {
+            if (inputFile != null) {
+                FileUtil.del(inputFile);
+            }
+            if (outputFile != null) {
+                FileUtil.del(outputFile);
+            }
+        }
+    }
+
+    private String cliCommand() {
+        return SystemUtil.getOsInfo().isWindows() ? "mmdc.cmd" : mermaidConfig.getCliCommand();
+    }
+
+    private String widthOption(String command) {
+        if (!widthOptionResolved) {
+            synchronized (this) {
+                if (!widthOptionResolved) {
+                    try {
+                        widthOption = resolveWidthOption(RuntimeUtil.execForStr(command + " --help"));
+                    } catch (Exception e) {
+                        log.debug("读取 Mermaid CLI 参数失败: {}", e.getMessage());
+                    }
+                    widthOptionResolved = true;
+                }
+            }
+        }
+        return widthOption;
+    }
+
+    static String resolveWidthOption(String helpOutput) {
+        if (helpOutput == null) {
+            return null;
+        }
+        if (helpOutput.contains("--size")) {
+            return "--size";
+        }
+        if (helpOutput.contains("--width")) {
+            return "--width";
+        }
+        return SHORT_WIDTH_OPTION.matcher(helpOutput).find() ? "-w" : null;
     }
 }

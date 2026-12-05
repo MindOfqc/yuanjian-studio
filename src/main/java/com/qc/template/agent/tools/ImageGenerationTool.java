@@ -68,16 +68,22 @@ public class ImageGenerationTool {
             
             // 构建返回结果
             ImageGenerationResult generationResult = new ImageGenerationResult();
+            boolean success = result.isSuccess();
             generationResult.setPosition(position);
             generationResult.setUrl(cosUrl);
             generationResult.setMethod(method.getValue());
             generationResult.setKeywords(keywords);
             generationResult.setSectionTitle(sectionTitle);
             generationResult.setDescription(type);
-            generationResult.setSuccess(true);
-            
-            log.info("ImageGenerationTool 执行成功: position={}, method={}, cosUrl={}", 
-                    position, method.getValue(), cosUrl);
+            generationResult.setSuccess(success);
+            if (!success) {
+                generationResult.setError(result.getError());
+                log.warn("ImageGenerationTool 执行失败: position={}, method={}, error={}",
+                        position, method.getValue(), result.getError());
+            } else {
+                log.info("ImageGenerationTool 执行成功: position={}, method={}, cosUrl={}",
+                        position, method.getValue(), cosUrl);
+            }
             
             return GsonUtils.toJson(generationResult);
             
