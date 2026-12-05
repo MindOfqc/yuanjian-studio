@@ -11,6 +11,8 @@
 ![Vue](https://img.shields.io/badge/Vue-3.5-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)
 ![JDK](https://img.shields.io/badge/JDK-21%2B-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
 
+[🌐 在线体验](https://mindofqc.me/) · [GitHub 仓库](https://github.com/MindOfqc/yuanjian-studio)
+
 </div>
 
 ## 项目简介
@@ -18,6 +20,12 @@
 YuanJian Studio 将多阶段 AI 创作流程封装为一个可视化工作台。用户可以先输入主题、受众、文章风格和创作要求，再逐步确认标题、调整大纲、生成正文、选择配图并完成图文合成，而不是一次性得到无法修改的结果。
 
 项目当前公开仓库聚焦 **Java Spring Boot 后端 + Vue 3 前端**。本地存在的 Go、Python 后端目录不属于公开版本，已通过 Git 忽略规则排除，不会随远程仓库同步。
+
+## 在线体验
+
+访问 [mindofqc.me](https://mindofqc.me/) 使用 YuanJian Studio。首页展示选题输入、实时热点和从选题到成文的创作路径。
+
+![YuanJian Studio 线上首页](assets/yuanjian-studio-home.jpg)
 
 ## ✨ 功能特性
 
@@ -139,8 +147,8 @@ npm run dev
 ### 部署步骤
 
 ```bash
-git clone <你的仓库地址>
-cd ai-passage-creator
+git clone https://github.com/MindOfqc/yuanjian-studio.git
+cd yuanjian-studio
 cp .env.example .env
 # 在 .env 中填写必需密钥和数据库密码
 vim .env
@@ -271,7 +279,7 @@ YuanJian Studio 采用前后端分离和阶段化任务架构：Vue 3 负责交�
 │   └── config/                       模型、邮件、支付、外部服务配置
 ├── src/main/resources/               Spring 配置与映射文件
 ├── sql/                              建表与增量升级脚本
-├── docs/                             VIP、支付等说明文档
+├── docs/                             本地文档目录（已加入 Git 忽略）
 ├── docker-compose.yml                容器编排
 ├── Dockerfile                        后端镜像构建
 └── pom.xml                           Maven 配置
@@ -291,8 +299,7 @@ npm run build
 ## 相关文档
 
 - [项目架构概览](PROJECT_OVERVIEW.md)：模块边界、创作流程、实时通信与数据安全
-- [VIP 功能说明](docs/VIP_FEATURES.md)：会员权益和配额相关说明
-- [Stripe 支付配置](docs/STRIPE_SETUP.md)：支付参数与 Webhook 配置
+- `docs/`：本地设计、VIP 与支付说明，不纳入公开仓库。
 
 ## 安全与仓库边界
 

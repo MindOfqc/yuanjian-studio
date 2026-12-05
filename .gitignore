@@ -80,3 +80,6 @@ frontend/src/config/env.ts
 # Local-only backend implementations
 go-backend/
 python-backend/
+
+# Local project documentation
+/docs/
