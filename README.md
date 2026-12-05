@@ -125,10 +125,10 @@ Copy-Item src/main/resources/application-local.yml.example src/main/resources/ap
 ### 2. 启动后端
 
 ```powershell
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+mvn spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 
-后端默认监听 `8123`，接口文档通常可通过 `http://localhost:8123/api/doc.html` 访问。
+本地配置默认监听 `8567`，接口文档通常可通过 `http://localhost:8567/api/doc.html` 访问。生产配置默认使用 `8123`。
 
 ### 3. 启动前端
 
