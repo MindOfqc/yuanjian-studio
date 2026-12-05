@@ -3,7 +3,7 @@ package com.qc.template.agent.tools;
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
 import com.qc.template.service.CosService;
-import com.qc.template.service.ImageServiceStrategy;
+import com.qc.template.service.impl.ImageServiceStrategy;
 import com.qc.template.utils.GsonUtils;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;

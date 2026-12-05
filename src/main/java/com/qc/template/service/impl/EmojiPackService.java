@@ -1,8 +1,9 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.qc.template.config.EmojiPackConfig;
 import com.qc.template.model.enums.ImageMethodEnum;
+import com.qc.template.service.ImageSearchService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;

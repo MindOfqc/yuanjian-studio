@@ -1,4 +1,4 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatModel;
@@ -7,6 +7,7 @@ import com.qc.template.constant.PromptConstant;
 import com.qc.template.model.dto.image.ImageData;
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
+import com.qc.template.service.ImageSearchService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.UserMessage;

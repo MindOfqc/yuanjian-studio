@@ -1,10 +1,11 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.qc.template.config.PexelsConfig;
 import com.qc.template.model.enums.ImageMethodEnum;
+import com.qc.template.service.ImageSearchService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;

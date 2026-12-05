@@ -1,4 +1,4 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
 
 import org.junit.jupiter.api.Test;
 

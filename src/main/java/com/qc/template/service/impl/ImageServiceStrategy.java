@@ -1,13 +1,14 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
 
 import com.qc.template.model.dto.image.ImageData;
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
+import com.qc.template.service.CosService;
+import com.qc.template.service.ImageSearchService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
-import com.qc.template.service.impl.ImageCacheService;
 
 import jakarta.annotation.PostConstruct;
 import java.util.EnumMap;
@@ -44,6 +45,7 @@ public class ImageServiceStrategy {
     private final Map<ImageMethodEnum, ImageSearchService> serviceMap = new EnumMap<>(ImageMethodEnum.class);
 
     @PostConstruct
+    //新增配图方式时，只需实现接口并添加 @Service 注解，无需修改策略选择器的代码。
     public void init() {
         // 将所有 ImageSearchService 实现注册到映射表
         for (ImageSearchService service : imageSearchServices) {

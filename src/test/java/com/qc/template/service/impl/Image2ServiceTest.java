@@ -1,4 +1,4 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
 
 import com.google.gson.JsonObject;
 import com.qc.template.config.Image2Config;

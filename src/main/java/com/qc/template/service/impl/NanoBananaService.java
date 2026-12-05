@@ -1,4 +1,4 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
 
 import com.google.genai.Client;
 import com.google.genai.types.GenerateContentConfig;
@@ -9,6 +9,7 @@ import com.qc.template.config.NanoBananaConfig;
 import com.qc.template.model.dto.image.ImageData;
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
+import com.qc.template.service.ImageSearchService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

@@ -1,4 +1,4 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -7,6 +7,7 @@ import com.qc.template.config.NanoBananaApiClaudeConfig;
 import com.qc.template.model.dto.image.ImageData;
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
+import com.qc.template.service.ImageSearchService;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;

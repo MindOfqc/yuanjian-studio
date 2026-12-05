@@ -1,4 +1,7 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
+
+import com.qc.template.service.CosService;
+import com.qc.template.service.ImageSearchService;
 
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;

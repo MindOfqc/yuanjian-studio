@@ -117,6 +117,8 @@ public class ArticleVO implements Serializable {
      */
     @Data
     public static class TitleOption implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private String mainTitle;
         private String subTitle;
     }
@@ -126,6 +128,8 @@ public class ArticleVO implements Serializable {
      */
     @Data
     public static class OutlineItem implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private Integer section;
         private String title;
         private List<String> points;
@@ -136,6 +140,8 @@ public class ArticleVO implements Serializable {
      */
     @Data
     public static class ImageItem implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private Integer position;
         private String url;
         private String method;
@@ -149,6 +155,8 @@ public class ArticleVO implements Serializable {
 
     @Data
     public static class ImageVersion implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private String id;
         private String url;
         private String prompt;

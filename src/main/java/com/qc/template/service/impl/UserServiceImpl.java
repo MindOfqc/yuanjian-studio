@@ -18,7 +18,7 @@ import com.qc.template.model.enums.UserRoleEnum;
 import com.qc.template.model.vo.LoginUserVO;
 import com.qc.template.model.vo.UserVO;
 import com.qc.template.service.UserService;
-import com.qc.template.service.UserProfileValidator;
+import com.qc.template.utils.UserProfileValidator;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;

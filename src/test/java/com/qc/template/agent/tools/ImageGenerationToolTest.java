@@ -1,7 +1,7 @@
 package com.qc.template.agent.tools;
 
 import com.qc.template.model.enums.ImageMethodEnum;
-import com.qc.template.service.ImageServiceStrategy;
+import com.qc.template.service.impl.ImageServiceStrategy;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

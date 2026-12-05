@@ -1,7 +1,8 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
 
 import com.qc.template.model.dto.image.ImageRequest;
 import com.qc.template.model.enums.ImageMethodEnum;
+import com.qc.template.service.ImageSearchService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

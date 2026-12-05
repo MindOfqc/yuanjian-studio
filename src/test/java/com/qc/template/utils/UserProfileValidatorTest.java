@@ -1,4 +1,4 @@
-package com.qc.template.service;
+package com.qc.template.utils;
 
 import com.qc.template.model.dto.user.UserProfileUpdateRequest;
 import org.junit.jupiter.api.Test;

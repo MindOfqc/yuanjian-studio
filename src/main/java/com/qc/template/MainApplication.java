@@ -11,10 +11,10 @@ import org.springframework.context.annotation.EnableAspectJAutoProxy;
  */
 @SpringBootApplication
 @MapperScan("com.qc.template.mapper")
+//暴露代理对象
 @EnableAspectJAutoProxy(exposeProxy = true)
 public class MainApplication {
     public static void main(String[] args) {
-        System.out.println();
         SpringApplication.run(MainApplication.class, args);
     }
 }

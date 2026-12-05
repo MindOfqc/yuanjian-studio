@@ -1,10 +1,11 @@
-package com.qc.template.service;
+package com.qc.template.service.impl;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.qc.template.config.IconifyConfig;
 import com.qc.template.model.enums.ImageMethodEnum;
+import com.qc.template.service.ImageSearchService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;
@@ -51,6 +52,20 @@ public class IconifyService implements ImageSearchService {
 
             // 2. Parse the result and use the first icon.
             String iconName = extractFirstIcon(searchResult);
+            // Iconify matches icon names, so a long list of unrelated keywords often has no hits.
+            // Retry a few individual terms before falling back to a random image.
+            if (iconName == null) {
+                String[] terms = keywords.trim().split("[\\s,，;；]+");
+                if (terms.length > 1) {
+                    for (int i = 0; i < Math.min(terms.length, 3); i++) {
+                        if (terms[i].isBlank()) continue;
+                        String termResult = callApi(buildSearchUrl(terms[i]));
+                        if (termResult == null) break;
+                        iconName = extractFirstIcon(termResult);
+                        if (iconName != null) break;
+                    }
+                }
+            }
             if (iconName == null) {
                 log.warn("Iconify 未检索到图标: {}", keywords);
                 return null;

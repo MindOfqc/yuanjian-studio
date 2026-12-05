@@ -94,7 +94,6 @@ public class ArticleAgentOrchestrator {
             // 构建并执行图
             StateGraph graph = buildPhase1Graph();
             CompiledGraph compiledGraph = graph.compile();
-            
             Optional<OverAllState> result = compiledGraph.invoke(inputs);
             
             if (result.isPresent()) {

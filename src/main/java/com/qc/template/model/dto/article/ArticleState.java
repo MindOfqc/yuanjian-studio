@@ -87,6 +87,8 @@ public class ArticleState implements Serializable {
      */
     @Data
     public static class TitleOption implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private String mainTitle;
         private String subTitle;
     }
@@ -96,6 +98,8 @@ public class ArticleState implements Serializable {
      */
     @Data
     public static class TitleResult implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private String mainTitle;
         private String subTitle;
     }
@@ -105,6 +109,8 @@ public class ArticleState implements Serializable {
      */
     @Data
     public static class OutlineResult implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private List<OutlineSection> sections;
     }
 
@@ -113,6 +119,8 @@ public class ArticleState implements Serializable {
      */
     @Data
     public static class OutlineSection implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private Integer section;
         private String title;
         private List<String> points;
@@ -123,6 +131,8 @@ public class ArticleState implements Serializable {
      */
     @Data
     public static class ImageRequirement implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private Integer position;
         private String type;
         private String sectionTitle;
@@ -146,6 +156,8 @@ public class ArticleState implements Serializable {
      */
     @Data
     public static class ImageResult implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private Integer position;
         private String url;
         private String method;
@@ -165,6 +177,8 @@ public class ArticleState implements Serializable {
      */
     @Data
     public static class Agent4Result implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         /**
          * 包含占位符的正文内容
          */
